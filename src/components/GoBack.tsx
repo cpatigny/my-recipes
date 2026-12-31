@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { ROUTES } from '../routes';
 import { css, cx } from '../../styled-system/css';
 import { flex } from '../../styled-system/patterns';
@@ -23,6 +23,7 @@ export const GoBack = ({ className }: { className?: string }) => {
 
   return (
     <button
+      aria-label='Retour'
       onClick={handleClick}
       className={cx(
         className,

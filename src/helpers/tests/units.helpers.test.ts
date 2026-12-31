@@ -26,7 +26,7 @@ describe('getMatchingUnits', () => {
   test('should return an empty array if no match', () => {
     const search = 'azerty123456';
     const matchingUnits = getMatchingUnits(search, units);
-    expect(matchingUnits.length).toBe(0);
+    expect(matchingUnits).toHaveLength(0);
   });
 });
 

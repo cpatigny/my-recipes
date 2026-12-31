@@ -101,12 +101,7 @@ export const useShoppingList = () => {
   const decrementServingsNb = (recipeId: string) => {
     const recipe = getRecipe(recipeId);
     const currentNb = recipe.servingsNb;
-    let newServingsNb = 0;
-    if (currentNb === 1) {
-      newServingsNb = 1;
-    } else {
-      newServingsNb = currentNb - 1;
-    }
+    const newServingsNb = currentNb === 1 ? 1 : currentNb - 1;
     updateShoppingListItem(recipeId, newServingsNb);
     setShoppingList(getShoppingList());
   };

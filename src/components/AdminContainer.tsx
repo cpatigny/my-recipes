@@ -1,7 +1,7 @@
 import { ROUTES } from '../routes';
 import { useUser } from '../contexts/UserContext';
 
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { Menu } from './Menu/Menu';
 import { Container } from './Container';
 

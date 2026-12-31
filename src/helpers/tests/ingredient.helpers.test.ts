@@ -197,7 +197,7 @@ describe('roundQuantity', () => {
   });
 
   test('should round quantity to nearest decimal if quantity is lesser than 10', () => {
-    expect(roundQuantity(5.8165)).toBe(5.8);
+    expect(roundQuantity(5.8165)).toBeCloseTo(5.8, 10);
   });
 });
 

@@ -5,7 +5,7 @@ import { getRecipeImgUrl } from '../../helpers/firebase.helpers';
 import { getRecipePath } from '../../routes';
 import { ShoppingListRecipeWithId } from '../../types/shoppingList';
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Servings } from '../../pages/Recipe/Servings';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
@@ -118,6 +118,7 @@ export const ShoppingListRecipe = ({
       </div>
       <div className={css({ ml: 'auto' })}>
         <Button
+          aria-label={`Retirer ${recipe.title} de la liste de courses`}
           circle={true}
           onClick={() => deleteFromShoppingListAndNotify(recipe.id)}
         >

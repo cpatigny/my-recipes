@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router';
 import { css } from '../../../styled-system/css';
 import { flex } from '../../../styled-system/patterns';
 import { useToast } from '../../contexts/ToastContext';

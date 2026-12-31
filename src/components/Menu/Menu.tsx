@@ -5,7 +5,7 @@ import { token } from '../../../styled-system/tokens';
 import { logOut } from '../../helpers/auth.helpers';
 import { ROUTES } from '../../routes';
 
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 import { Container } from '../Container';
 import { Icon } from '../Icon';
 import { Overlay } from '../Overlay';

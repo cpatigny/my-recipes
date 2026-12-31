@@ -12,7 +12,7 @@ import {
 } from '../../types/category';
 import { Recipes } from '../../types/recipe';
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Category } from './Category';
 
 const categoryStyles = css({

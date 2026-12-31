@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Updater, useImmer } from 'use-immer';
 import { getRecipeImgUrl } from '../helpers/firebase.helpers';
 import { generateRecipeKey } from '../helpers/recipe.helpers';
@@ -36,32 +36,41 @@ interface ProviderProps {
   children: React.ReactNode;
 }
 
+const DEFAULT_DATA: RecipeFormData = {
+  title: '',
+  slug: '',
+  imageName: false,
+  categoryId: false,
+  cookTimeInMins: false,
+  nbServings: '',
+  servingsUnit: '',
+  groups: null,
+  ingredients: {},
+  steps: {},
+  createdAt: false,
+};
+
 export const RecipeMultiStepFormProvider = ({
   recipe,
   children,
 }: ProviderProps) => {
-  const DEFAULT_DATA: RecipeFormData = {
-    title: '',
-    slug: '',
-    imageName: false,
-    categoryId: false,
-    cookTimeInMins: false,
-    nbServings: '',
-    servingsUnit: '',
-    groups: null,
-    ingredients: {},
-    steps: {},
-    createdAt: false,
+  // Keep the draft independent of subsequent database snapshots.
+  const [initialRecipe] = useState(recipe);
+  const { id: initialRecipeId, ...initialData } = initialRecipe ?? {
+    id: undefined,
   };
-
-  const [recipeFormData, setRecipeFormData] =
-    useImmer<RecipeFormData>(DEFAULT_DATA);
-  const [oldImageName, setOldImageName] = useState<string | false>(false);
-  const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
+  const [recipeFormData, setRecipeFormData] = useImmer<RecipeFormData>(() => ({
+    ...DEFAULT_DATA,
+    ...initialData,
+  }));
+  const oldImageName = initialRecipe?.imageName ?? false;
+  const [previewImageSrc, setPreviewImageSrc] = useState(() =>
+    oldImageName ? getRecipeImgUrl(oldImageName) : null,
+  );
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [recipeId, setRecipeId] = useState<string>(generateRecipeKey());
+  const [recipeId] = useState(() => initialRecipeId ?? generateRecipeKey());
 
-  const isEditMode = !!recipe;
+  const isEditMode = !!initialRecipe;
 
   const steps: Step[] = [
     {
@@ -84,29 +93,6 @@ export const RecipeMultiStepFormProvider = ({
 
   const multiStepFormController = useMultiStepForm(steps, isEditMode);
 
-  useEffect(() => {
-    // recipe is loading or we're not in edit mode
-    if (!recipe) return;
-
-    const { id, ...recipeWithoutId } = recipe;
-
-    setRecipeId(id);
-
-    setRecipeFormData(draft => {
-      return {
-        ...draft,
-        ...recipeWithoutId,
-      };
-    });
-
-    setOldImageName(recipe.imageName);
-
-    if (recipe.imageName) {
-      const imgUrl = getRecipeImgUrl(recipe.imageName);
-      setPreviewImageSrc(imgUrl);
-    }
-  }, [recipe, setPreviewImageSrc, setRecipeFormData]);
-
   const handleChange = (e: React.ChangeEvent<FormElements>) => {
     const { value, name } = e.currentTarget;
     setRecipeFormData({ ...recipeFormData, [name]: value });
@@ -124,7 +110,7 @@ export const RecipeMultiStepFormProvider = ({
     handleChange,
     isEditMode,
     oldImageName,
-    recipe,
+    recipe: initialRecipe,
   };
 
   return (

@@ -124,6 +124,7 @@ export const PreparationForm = () => {
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setActiveId(null);
     if (!over || active.id === over.id) {
       return;
     }
@@ -146,8 +147,6 @@ export const PreparationForm = () => {
     setRecipeFormData(draft => {
       draft.steps = updatedSteps;
     });
-
-    setActiveId(null);
   };
 
   const recipeSteps = sortItemsByPosition(
@@ -215,6 +214,7 @@ export const PreparationForm = () => {
           <DndContext
             sensors={sensors}
             collisionDetection={closestCorners}
+            onDragCancel={() => setActiveId(null)}
             onDragEnd={handleDragEnd}
             onDragStart={e => setActiveId(e.active.id)}
           >

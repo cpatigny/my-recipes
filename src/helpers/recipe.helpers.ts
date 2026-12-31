@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/pseudo-random */
 import { getDatabase, push, ref, remove, update } from 'firebase/database';
 import { deleteObject, getStorage, ref as storageRef } from 'firebase/storage';
 import {
@@ -229,7 +228,11 @@ export const getIngredientList = (recipes: ShoppingListRecipeWithId[]) => {
         if (!servingRatio) return;
         quantity = ingredient.quantity * servingRatio;
       }
-      recipeIngredients.push({ ...ingredient, quantity, id: key });
+      recipeIngredients.push({
+        ...ingredient,
+        quantity,
+        id: `${recipe.id}/${key}`,
+      });
     });
     allIngredients.push(...recipeIngredients);
   });

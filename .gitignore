@@ -25,15 +25,20 @@ dist-ssr
 
 # testing
 /coverage
+/.vitest
+/playwright-report
+/test-results
 
 # firebase configuration files
 database-debug.log
 firebase-debug.log
 ui-debug.log
-.firebaserc
-firebase.json
-database.rules.json
-storage.rules
+/.env
+/.env.*
+/.firebase/
+/firebase.json
+/database.rules.json
+/storage.rules
 
 # Panda
 styled-system

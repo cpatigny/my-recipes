@@ -6,7 +6,7 @@ import { getRecipePath } from '../../routes';
 import { Recipe } from '../../types/recipe';
 import { ShoppingListItem } from '../../types/shoppingList';
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { button } from '../../recipes/button';
 
@@ -97,7 +97,9 @@ export const RecipeCard = ({
         <div
           className={css({
             rounded: '2xl',
-            bg: 'transparent center/cover no-repeat',
+            backgroundPosition: 'center',
+            backgroundSize: 'cover',
+            backgroundRepeat: 'no-repeat',
             pos: 'absolute',
             w: '100%',
             h: '100%',
@@ -108,6 +110,7 @@ export const RecipeCard = ({
         />
         {noImage && (
           <Icon
+            aria-hidden='true'
             name='image'
             className={css({
               color: 'rgb(223, 223, 223)',

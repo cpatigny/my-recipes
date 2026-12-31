@@ -22,8 +22,7 @@ export const RecipeSteps = ({ steps }: { steps: PreparationSteps }) => {
           >
             ÉTAPE {i + 1}
           </h3>
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
+          <div
             className={css({
               '& p': {
                 fontSize: '1.2rem',
@@ -32,8 +31,10 @@ export const RecipeSteps = ({ steps }: { steps: PreparationSteps }) => {
               },
             })}
           >
-            {step.content}
-          </ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {step.content}
+            </ReactMarkdown>
+          </div>
         </Fragment>
       ))}
     </>

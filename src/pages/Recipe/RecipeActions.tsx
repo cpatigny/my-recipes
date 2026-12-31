@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { hstack } from '../../../styled-system/patterns';
 import { useToast } from '../../contexts/ToastContext';
 import { deleteRecipe } from '../../helpers/recipe.helpers';
@@ -60,6 +60,7 @@ export const RecipeActions = ({ recipe }: RecipeActionsProps) => {
       {user && (
         <>
           <Link
+            aria-label='Modifier la recette'
             to={getEditRecipePath(recipe.slug)}
             state={{ hasClickedLink: true }}
             className={button({
@@ -72,6 +73,7 @@ export const RecipeActions = ({ recipe }: RecipeActionsProps) => {
             <Icon name='edit' />
           </Link>
           <button
+            aria-label='Supprimer la recette'
             onClick={onClickHandler}
             className={button({
               visual: 'semiTransparent',

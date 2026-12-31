@@ -20,7 +20,7 @@ import { ROUTES } from '../../routes';
 import { CategoryWithId } from '../../types/category';
 import { Recipes } from '../../types/recipe';
 
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { Wrap } from '../../../styled-system/jsx';
 import { Container } from '../../components/Container';
 import { Footer } from '../../components/Footer';
@@ -177,8 +177,7 @@ export const Home = () => {
     }
 
     if (selectedCategory) {
-      let count = 0;
-      count = recipes
+      const count = recipes
         ? countRecipesByCategory(recipes, selectedCategory.id)
         : 0;
       return `${selectedCategory.name} (${count})`;

@@ -22,14 +22,14 @@ describe('setShoppingList', () => {
 describe('getShoppingList', () => {
   test('should return the stored shopping list', () => {
     setShoppingListStorage([{ id: '1', servingsNb: 5 }]);
-    expect(getShoppingList().length).toBe(1);
+    expect(getShoppingList()).toHaveLength(1);
   });
 
   test('should return an empty array if nothing is stored in local storage', () => {
     localStorage.removeItem(SHOPPING_LIST_LOCALSTORAGE_KEY);
     const shoppingList = getShoppingList();
     expect(Array.isArray(shoppingList)).toBe(true);
-    expect(shoppingList.length).toBe(0);
+    expect(shoppingList).toHaveLength(0);
   });
 });
 
@@ -53,7 +53,7 @@ describe('addToShoppingList', () => {
     clearShoppingList();
     addToShoppingList({ id: '1', servingsNb: 54 });
     addToShoppingList({ id: '2', servingsNb: 12 });
-    expect(getShoppingList().length).toBe(2);
+    expect(getShoppingList()).toHaveLength(2);
   });
 });
 
@@ -88,6 +88,6 @@ describe('updateShoppingListItem', () => {
     addToShoppingList({ id, servingsNb: 54 });
     addToShoppingList({ id: '2', servingsNb: 12 });
     updateShoppingListItem(id, 45);
-    expect(getShoppingList().length).toBe(2);
+    expect(getShoppingList()).toHaveLength(2);
   });
 });
