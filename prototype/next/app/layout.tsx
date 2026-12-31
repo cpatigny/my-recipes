@@ -1,14 +1,18 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { usesNeonCatalog } from '../server/catalog-mode';
+import { RegisterWorker } from './register-worker';
 import './styles.css';
 
 export const metadata: Metadata = {
   title: { default: 'MyRecipes', template: '%s | MyRecipes' },
   description: 'Carnet de recettes.',
+  icons: { apple: '/logo192.png' },
   robots: { index: false, follow: false },
 };
+
+export const viewport: Viewport = { themeColor: '#f8f6f0' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const privateCatalog = usesNeonCatalog();
@@ -27,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="content">{children}</main>
+        <RegisterWorker />
       </body>
     </html>
   );

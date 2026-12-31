@@ -4,6 +4,9 @@ const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '2mb' } },
   images: { localPatterns: [{ pathname: '/images/**', search: '' }] },
+  async headers() {
+    return [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }];
+  },
   async rewrites() {
     return [
       { source: '/unit%C3%A9s', destination: '/unites' },
