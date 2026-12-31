@@ -25,6 +25,8 @@ dist-ssr
 
 # testing
 /coverage
+/playwright-report
+/test-results
 
 # firebase configuration files
 database-debug.log

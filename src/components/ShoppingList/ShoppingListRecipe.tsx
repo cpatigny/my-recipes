@@ -118,6 +118,7 @@ export const ShoppingListRecipe = ({
       </div>
       <div className={css({ ml: 'auto' })}>
         <Button
+          aria-label={`Retirer ${recipe.title} de la liste de courses`}
           circle={true}
           onClick={() => deleteFromShoppingListAndNotify(recipe.id)}
         >

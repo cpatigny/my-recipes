@@ -6,12 +6,13 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth';
 import emulatorConfig from '../firebase.emulators.json' with { type: 'json' };
-import demoConfig from './demo.json' with { type: 'json' };
+import demo from './demo.json' with { type: 'json' };
 import fixtures from './recipes.demo.json' with { type: 'json' };
 
 const email = 'admin@example.com';
 const password = 'password';
 const { emulators } = emulatorConfig;
+const { databaseNamespace, ...demoConfig } = demo;
 
 if (
   !demoConfig.projectId.startsWith('demo-') ||
@@ -59,7 +60,7 @@ try {
 }
 
 async function seedRecord(path, value) {
-  const url = `http://${emulators.database.host}:${emulators.database.port}/${path}.json?ns=${demoConfig.projectId}`;
+  const url = `http://${emulators.database.host}:${emulators.database.port}/${path}.json?ns=${databaseNamespace}`;
   const headers = { Authorization: 'Bearer owner' };
   const existing = await fetch(url, { headers, redirect: 'error' });
   if (!existing.ok)

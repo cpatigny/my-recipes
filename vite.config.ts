@@ -74,6 +74,7 @@ export default defineConfig(({ command }) => ({
     }),
   ],
   test: {
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
     globals: true,
     environment: 'jsdom',
   },

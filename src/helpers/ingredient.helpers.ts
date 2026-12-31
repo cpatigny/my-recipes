@@ -248,51 +248,24 @@ export const mergeDuplicateIngredients = (
   ingredients: RecipeIngredientWithId[],
 ) => {
   const mergedIngredients: RecipeIngredientWithId[] = [];
-  ingredients.forEach(ing => {
-    // all ingredients except the one we're looping on
-    const ingredientsExceptCurrent = ingredients.filter(i => i.id !== ing.id);
+  for (const ingredient of ingredients) {
+    const matchingIngredient = mergedIngredients.find(
+      candidate =>
+        candidate.detailsId === ingredient.detailsId &&
+        candidate.unitId === ingredient.unitId &&
+        candidate.additionalInfo === ingredient.additionalInfo &&
+        typeof candidate.quantity === typeof ingredient.quantity,
+    );
 
-    const sameIngredientDetails = ingredientsExceptCurrent.filter(
-      i => i.detailsId === ing.detailsId,
-    );
-    if (sameIngredientDetails.length === 0) {
-      mergedIngredients.push(ing);
-      return;
-    }
-    const sameUnitIngredients = sameIngredientDetails.filter(
-      i => i.unitId === ing.unitId,
-    );
-    if (sameUnitIngredients.length === 0) {
-      mergedIngredients.push(ing);
-      return;
-    }
-    const sameUnitAndDetailsIng = sameUnitIngredients[0];
-    if (!sameUnitAndDetailsIng) {
-      mergedIngredients.push(ing);
-      return;
-    }
-    if (sameUnitAndDetailsIng.additionalInfo !== ing.additionalInfo) {
-      mergedIngredients.push(ing);
-      return;
-    }
-    const sameUnitAndDetailsIngIndex = mergedIngredients.findIndex(
-      i => i.id === sameUnitAndDetailsIng.id,
-    );
-    if (sameUnitAndDetailsIngIndex === -1) {
-      mergedIngredients.push(ing);
-      return;
-    }
-    const ingToMerge = mergedIngredients[sameUnitAndDetailsIngIndex];
-    if (!ingToMerge) {
-      return;
-    }
-    if (
-      typeof ingToMerge.quantity === 'number' &&
-      typeof ing.quantity === 'number'
+    if (!matchingIngredient) {
+      mergedIngredients.push({ ...ingredient });
+    } else if (
+      typeof matchingIngredient.quantity === 'number' &&
+      typeof ingredient.quantity === 'number'
     ) {
-      ingToMerge.quantity += ing.quantity;
+      matchingIngredient.quantity += ingredient.quantity;
     }
-  });
+  }
 
   return mergedIngredients;
 };

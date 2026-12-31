@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "prepare": "husky && panda codegen",
     "test": "vitest",
+    "test:unit": "vitest run --exclude \"**/category.helpers.test.ts\"",
     "test:firebase": "firebase emulators:exec --config firebase.emulators.json --project demo-my-recipes --only auth,database,storage \"npm run firebase:seed && npm run test -- --run\"",
+    "test:e2e": "firebase emulators:exec --config firebase.emulators.json --project demo-my-recipes --only auth,database,storage \"npm run firebase:seed && playwright test\"",
     "coverage": "vitest run --coverage",
     "format": "prettier --write \"src/**/*.{ts,tsx}\""
   },
@@ -40,6 +42,7 @@
     "@eslint/js": "^9.13.0",
     "@faker-js/faker": "^9.1.0",
     "@pandacss/dev": "^0.47.0",
+    "@playwright/test": "1.66.1",
     "@types/eslint__js": "^8.42.3",
     "@types/jest": "^29.5.14",
     "@types/react": "^18.3.12",

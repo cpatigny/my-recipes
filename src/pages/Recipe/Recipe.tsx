@@ -260,6 +260,7 @@ export const Recipe = () => {
               Liste des ingrédients
             </h2>
             <button
+              aria-label='Fermer la liste des ingrédients'
               onClick={() => setShowIngredients(false)}
               className={center({
                 pos: 'absolute',
@@ -297,6 +298,7 @@ export const Recipe = () => {
         </motion.div>
       </Overlay>
       <Button
+        aria-label='Ouvrir la liste des ingrédients'
         className={css({
           pos: 'fixed',
           bottom: 'fixedButton',
