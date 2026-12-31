@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { css, cx } from '../../../styled-system/css';
 import { center, flex, vstack } from '../../../styled-system/patterns';
 import { useCategories } from '../../contexts/CategoriesContext';

@@ -20,7 +20,7 @@ import { ROUTES } from '../../routes';
 import { CategoryWithId } from '../../types/category';
 import { Recipes } from '../../types/recipe';
 
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { Wrap } from '../../../styled-system/jsx';
 import { Container } from '../../components/Container';
 import { Footer } from '../../components/Footer';

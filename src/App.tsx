@@ -6,7 +6,7 @@ import { useIngredientsDetails } from './contexts/IngredientsDetailsContext';
 import { useUnits } from './contexts/UnitsContext';
 
 import { Loading } from './components/Loading';
-import { Outlet } from 'react-router-dom';
+import { Outlet } from 'react-router';
 
 export const App = () => {
   const { userLoading } = useUser();

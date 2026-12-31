@@ -4,7 +4,7 @@ import { css } from '../../../styled-system/css';
 import { button } from '../../recipes/button';
 
 import { Container } from '../../components/Container';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import notFoundSvg from '../../assets/img/undraw-page-not-found.svg';
 

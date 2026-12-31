@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { useUser } from '../../contexts/UserContext';
 import { ROUTES } from '../../routes';
 import { useRecipeBySlug } from '../../hooks/useRecipeBySlug';
