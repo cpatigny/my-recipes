@@ -2,6 +2,7 @@ import 'server-only';
 import { neon } from '@neondatabase/serverless';
 
 import type { EditorOptions, RecipeDraft } from '../editor/recipe-draft.ts';
+import type { ShoppingRecipe } from '../catalog/shopping.ts';
 
 type Query = <Row>(statement: string, parameters?: (string | number | null)[]) => Promise<Row[]>;
 
@@ -46,8 +47,32 @@ const summaryColumns = `
   r.servings_unit AS "servingsUnit", r.photo_key AS "photoKey"
 `;
 
+const ingredientsColumn = `
+  COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+      'id', i.id, 'position', i.position, 'quantity', i.quantity::text,
+      'detailsId', i.details_id, 'unitId', i.unit_id, 'groupId', i.group_id,
+      'unitSingular', u.singular, 'unitPlural', u.plural, 'unitSymbol', u.symbol,
+      'name', d.name, 'plural', d.plural, 'preposition', i.preposition,
+      'additionalInfo', i.additional_info
+    ) ORDER BY i.position, i.id)
+    FROM recipe_ingredients i
+    JOIN ingredient_details d ON d.id = i.details_id
+    LEFT JOIN ingredient_units u ON u.id = i.unit_id
+    WHERE i.recipe_id = r.id
+  ), '[]') AS ingredients
+`;
+
 export function createRecipeRepository(query: Query) {
   return {
+    listCategories: () => query<{ slug: string; name: string }>(
+      'SELECT slug, name FROM recipe_categories ORDER BY name, slug',
+    ),
+    listShoppingRecipes: (ids: string[]) => query<ShoppingRecipe>(`
+      SELECT r.id, r.slug, r.title, r.servings, r.servings_unit AS "servingsUnit", ${ingredientsColumn}
+      FROM recipes r
+      WHERE r.id IN (SELECT jsonb_array_elements_text($1::jsonb))
+    `, [JSON.stringify(ids)]),
     async editorState(id: string) {
       const [recipe] = await query<{ revision: number; photo_key: string | null }>(
         'SELECT revision, photo_key FROM recipes WHERE id = $1',
@@ -113,19 +138,7 @@ export function createRecipeRepository(query: Query) {
             )
             FROM recipe_groups g WHERE g.recipe_id = r.id
           ), '[]') AS groups,
-          COALESCE((
-            SELECT jsonb_agg(jsonb_build_object(
-              'id', i.id, 'position', i.position, 'quantity', i.quantity::text,
-              'detailsId', i.details_id, 'unitId', i.unit_id, 'groupId', i.group_id,
-              'unitSingular', u.singular, 'unitPlural', u.plural, 'unitSymbol', u.symbol,
-              'name', d.name, 'plural', d.plural, 'preposition', i.preposition,
-              'additionalInfo', i.additional_info
-            ) ORDER BY i.position, i.id)
-            FROM recipe_ingredients i
-            JOIN ingredient_details d ON d.id = i.details_id
-            LEFT JOIN ingredient_units u ON u.id = i.unit_id
-            WHERE i.recipe_id = r.id
-          ), '[]') AS ingredients,
+          ${ingredientsColumn},
           COALESCE((
             SELECT jsonb_agg(
               jsonb_build_object('id', s.id, 'content', s.content, 'position', s.position)

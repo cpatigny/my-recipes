@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import type { RecipeDetail } from '../server/recipe-repository';
 
 export interface RecipePhoto {
   src: string;
@@ -32,20 +31,4 @@ export function RecipeImage({ photo, detail = false }: { photo: RecipePhoto; det
 export function RecipeMeta({ values }: { values: (string | null)[] }) {
   const text = values.filter(Boolean).join(' · ');
   return text ? <p className="recipe-meta">{text}</p> : null;
-}
-
-export function formatIngredient(ingredient: RecipeDetail['ingredients'][number]) {
-  const quantity = Number(ingredient.quantity);
-  const plural = quantity >= 2;
-  const name = plural && ingredient.plural ? ingredient.plural : ingredient.name;
-  const unit = ingredient.unitSymbol || (plural ? ingredient.unitPlural : ingredient.unitSingular);
-  const preposition = ingredient.preposition?.trim();
-  const nameWithPreposition = preposition
-    ? `${preposition}${/['’]$/.test(preposition) ? '' : ' '}${name}`
-    : name;
-
-  const parts = quantity && ingredient.quantity
-    ? [ingredient.quantity.replace('.', ','), unit, nameWithPreposition, ingredient.additionalInfo]
-    : [name, ingredient.additionalInfo];
-  return parts.filter(Boolean).join(' ');
 }

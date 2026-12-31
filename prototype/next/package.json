@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --conditions=react-server --test server/*.test.ts migration/*.test.ts",
+    "test": "node --conditions=react-server --test server/*.test.ts migration/*.test.ts catalog/*.test.ts",
     "import:firebase": "node migration/cli.ts"
   },
   "dependencies": {
