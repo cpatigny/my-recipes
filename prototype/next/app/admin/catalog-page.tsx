@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { catalogFields, type CatalogKind } from '../../catalog/admin-catalog';
-import { requireAdmin } from '../../server/admin-auth';
+import { requireAdmin } from '../../server/catalog-auth';
 import { createNeonCatalogAdminRepository } from '../../server/catalog-admin-repository';
 import { usesNeonCatalog } from '../../server/catalog-mode';
 import { CatalogManager } from './catalog-manager';

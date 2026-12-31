@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { requireAdmin } from '../server/admin-auth';
+import { requireCatalogUser } from '../server/catalog-auth';
 import { usesNeonCatalog } from '../server/catalog-mode';
 import { createNeonRecipeRepository } from '../server/recipe-repository';
 import { CatalogList, type RecipeCard, type CatalogCategory } from './catalog-list';
@@ -11,11 +11,13 @@ import { recipes } from './recipes';
 export async function Catalog({ categorySlug = null }: { categorySlug?: string | null }) {
   await connection();
   const isPrivate = usesNeonCatalog();
+  let canEdit = false;
   let cards: RecipeCard[];
   let categories: CatalogCategory[] = [];
 
   if (isPrivate) {
-    await requireAdmin();
+    const user = await requireCatalogUser();
+    canEdit = user.role === 'admin';
     const repository = createNeonRecipeRepository();
     const [recipes, catalogCategories] = await Promise.all([repository.list(), repository.listCategories()]);
     categories = catalogCategories;
@@ -48,7 +50,7 @@ export async function Catalog({ categorySlug = null }: { categorySlug?: string |
   return (
     <>
       <h1>{category?.name ?? 'Le carnet de recettes'}</h1>
-      {isPrivate && <p><Link href="/ajouter" className="recipe-link">Ajouter une recette</Link></p>}
+      {canEdit && <p><Link href="/ajouter" className="recipe-link">Ajouter une recette</Link></p>}
       <CatalogList key={categorySlug ?? 'home'} cards={cards} categories={categories} activeCategory={categorySlug} />
     </>
   );

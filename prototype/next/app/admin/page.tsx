@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { catalogFields } from '../../catalog/admin-catalog';
-import { requireAdmin } from '../../server/admin-auth';
+import { requireAdmin } from '../../server/catalog-auth';
 import { usesNeonCatalog } from '../../server/catalog-mode';
 import { SignOutForm } from './sign-out-form';
 

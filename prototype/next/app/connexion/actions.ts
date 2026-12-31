@@ -1,10 +1,11 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getAdminAuth } from '../../server/admin-auth';
+import { catalogRole } from '../../server/catalog-access';
+import { getCatalogAuth } from '../../server/catalog-auth';
 
 export async function signIn(_previous: string | null, formData: FormData) {
-  const service = getAdminAuth();
+  const service = getCatalogAuth();
   if (!service) return 'La connexion est indisponible.';
 
   const email = formData.get('email');
@@ -17,16 +18,17 @@ export async function signIn(_previous: string | null, formData: FormData) {
   const { data, error } = await service.auth.signIn.email({ email: email.trim(), password });
   if (error || !data) return 'Connexion impossible avec ces identifiants.';
 
-  if (data.user.id !== service.adminId) {
+  const role = catalogRole(data.user.id, service.access);
+  if (!role) {
     await service.auth.signOut();
     return 'Connexion impossible avec ces identifiants.';
   }
 
-  redirect('/admin');
+  redirect(role === 'admin' ? '/admin' : '/');
 }
 
 export async function signOut() {
-  const service = getAdminAuth();
+  const service = getCatalogAuth();
   if (service) {
     const { error } = await service.auth.signOut();
     if (error) return 'La déconnexion a échoué. Réessaie.';

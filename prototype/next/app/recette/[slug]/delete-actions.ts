@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { editRecipeSchema } from '../../../editor/recipe-draft';
-import { requireAdmin } from '../../../server/admin-auth';
+import { requireAdmin } from '../../../server/catalog-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 
