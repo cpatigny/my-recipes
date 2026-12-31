@@ -1,0 +1,11 @@
+import { defineConfig, globalIgnores } from 'eslint/config';
+import next from '@next/eslint-plugin-next';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig([
+  globalIgnores(['.next/', 'next-env.d.ts']),
+  {
+    files: ['app/**/*.{ts,tsx}', 'next.config.ts'],
+    extends: [tseslint.configs.recommended, next.configs['core-web-vitals']],
+  },
+]);
