@@ -1,0 +1,27 @@
+name: Next.js prototype
+
+on:
+  pull_request:
+    paths:
+      - 'prototype/next/**'
+      - '.github/workflows/next-prototype.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  prototype-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: prototype/next
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: prototype/next/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
