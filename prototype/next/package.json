@@ -6,15 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --conditions=react-server --test server/*.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0",
+    "@aws-sdk/s3-request-presigner": "^3.1200.0",
+    "@neondatabase/serverless": "^1.2.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@next/eslint-plugin-next": "16.5.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
