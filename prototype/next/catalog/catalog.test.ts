@@ -36,3 +36,27 @@ test('keeps old shopping-list IDs and combines scaled quantities by ingredient a
   assert.deepEqual(parseShoppingList('{incomplet'), []);
   assert.equal(formatIngredient({ ...tomato, name: 'ail', preposition: "d'" }, 0.5), "1/2 d'ail");
 });
+
+test('preserves legacy baskets of recipes with free-text servings without scaling ingredients', () => {
+  const items = parseShoppingList('[{"id":"-legacy","servingsNb":null}]');
+  assert.deepEqual(items, [{ id: '-legacy', servingsNb: 0 }]);
+  const recipe = {
+    id: '-legacy', slug: 'salade', title: 'Salade', servings: '2 à 3', servingsUnit: 'personnes',
+    ingredients: [tomato],
+  };
+  assert.deepEqual(consolidateShoppingList(items, [recipe]).map(item => item.text), ['3 tomates']);
+});
+
+test('preserves small decimal quantities before and after scaling', () => {
+  const salt = {
+    ...tomato, name: 'sel', quantity: '0.004', unitSymbol: 'kg', preposition: 'de',
+  };
+  assert.equal(formatIngredient(salt), '0,004 kg de sel');
+  const recipe = {
+    id: '-soupe', slug: 'soupe', title: 'Soupe', servings: '8', servingsUnit: 'bols',
+    ingredients: [salt],
+  };
+  assert.deepEqual(consolidateShoppingList(
+    [{ id: recipe.id, servingsNb: 1 }], [recipe],
+  ).map(item => item.text), ['0,0005 kg de sel']);
+});

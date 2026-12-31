@@ -30,10 +30,11 @@ export function parseShoppingList(raw: string): ShoppingItem[] {
 
   const items = new Map<string, ShoppingItem>();
   for (const candidate of value) {
-    if (!candidate || typeof candidate.id !== 'string' || !candidate.id ||
-        typeof candidate.servingsNb !== 'number' || !Number.isFinite(candidate.servingsNb) ||
-        candidate.servingsNb < 0) continue;
-    items.set(candidate.id, { id: candidate.id, servingsNb: candidate.servingsNb });
+    if (!candidate || typeof candidate.id !== 'string' || !candidate.id) continue;
+    // The Firebase version serialized Number('2 à 3') as JSON null.
+    const servingsNb = candidate.servingsNb === null ? 0 : candidate.servingsNb;
+    if (typeof servingsNb !== 'number' || !Number.isFinite(servingsNb) || servingsNb < 0) continue;
+    items.set(candidate.id, { id: candidate.id, servingsNb });
   }
   return [...items.values()];
 }
@@ -48,7 +49,7 @@ export function servingRatio(base: string, selected: number) {
   return count && selected > 0 ? selected / count : 1;
 }
 
-const quantityFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, useGrouping: false });
+const quantityFormat = new Intl.NumberFormat('fr-FR', { maximumSignificantDigits: 12, useGrouping: false });
 
 export function formatIngredient(ingredient: CatalogIngredient, quantity = Number(ingredient.quantity)) {
   const plural = quantity >= 2;
