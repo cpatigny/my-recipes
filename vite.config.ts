@@ -1,8 +1,6 @@
-/// <reference types="vitest" />
-
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vitest/config';
 
 const firebaseWebVariables = {
   apiKey: 'FIREBASE_WEB_API_KEY',
@@ -37,6 +35,10 @@ function getNetlifyFirebaseConfig() {
 }
 
 export default defineConfig(({ command }) => ({
+  build: {
+    // Keep the browser targets used by the previous Vite build.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+  },
   define: {
     __FIREBASE_PRODUCTION_CONFIG__: JSON.stringify(
       process.env.NETLIFY === 'true' && command === 'build'

@@ -195,7 +195,9 @@ test('un admin crée une recette, remplace sa photo puis supprime la recette', a
     page.getByRole('img', { name: title, exact: true }),
   ).toHaveJSProperty('naturalWidth', 192);
   await page.getByRole('link', { name: 'Modifier la recette' }).click();
-  await page.getByLabel('Titre').fill(updatedTitle);
+  const titleField = page.getByLabel('Titre');
+  await expect(titleField).toHaveValue(title);
+  await titleField.fill(updatedTitle);
   await imageField.setInputFiles({
     name: replacementImage,
     mimeType: 'image/png',
@@ -204,6 +206,9 @@ test('un admin crée une recette, remplace sa photo puis supprime la recette', a
   await next.click();
   await next.click();
   await next.click();
+  await expect(
+    page.getByRole('heading', { name: updatedTitle, exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Modifier la recette' }).click();
 
   await expect(page).toHaveURL(updatedPath);

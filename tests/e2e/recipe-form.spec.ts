@@ -136,7 +136,20 @@ test('enregistre les groupes et l’ordre des étapes choisi au clavier', async 
   await moveStep.focus();
   await page.keyboard.press('Space');
   await expect(moveStep).toHaveAttribute('aria-pressed', 'true');
+  const dragAnnouncement = page
+    .getByRole('status')
+    .and(page.locator('[aria-live="assertive"]'));
+  const dragPosition = /item (\S+) was moved over droppable area (\S+)\./;
+  await expect(dragAnnouncement).toHaveText(dragPosition);
   await page.keyboard.press('ArrowUp');
+  await expect
+    .poll(async () => {
+      const position = (await dragAnnouncement.textContent())?.match(
+        dragPosition,
+      );
+      return !!position && position[1] !== position[2];
+    })
+    .toBe(true);
   await page.keyboard.press('Space');
   await next.click();
 
