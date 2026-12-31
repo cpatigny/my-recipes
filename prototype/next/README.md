@@ -31,6 +31,22 @@ Le dépôt de recettes côté serveur utilise `DATABASE_URL`. Le stockage utilis
 
 Les modules PostgreSQL et stockage pourront être appelés par les pages et actions serveur une fois les autorisations en place. Chaque lien de lecture reste valable deux minutes et doit être émis après une vérification d’accès à la recette. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files)
 
+## Connexion administrateur
+
+Sur l’environnement Neon de test, active Managed Better Auth et la connexion par e-mail et mot de passe. Désactive l’inscription publique dans les paramètres Neon et crée le compte directement via le point d’accès de gestion `POST /projects/{project_id}/branches/{branch_id}/auth/users`. Récupère l’identifiant du compte créé. [Configuration et gestion des comptes Neon](https://neon.com/docs/auth/guides/manage-auth-api)
+
+Ajoute l’origine exacte de l’application, protocole compris, aux domaines autorisés de cette branche. Autorise localhost sur l’environnement de développement si tu testes depuis ta machine. [Domaines autorisés par Neon Auth](https://neon.com/docs/auth/guides/configure-domains)
+
+Définis ces variables côté serveur dans `.env.local` pour le développement ou dans les paramètres de l’environnement Netlify correspondant.
+
+| Variable | Valeur |
+| --- | --- |
+| `NEON_AUTH_BASE_URL` | URL Auth de la branche Neon |
+| `NEON_AUTH_COOKIE_SECRET` | Secret aléatoire propre à cet environnement, à générer avec `openssl rand -base64 32` |
+| `NEON_ADMIN_USER_ID` | Identifiant du compte créé sur cette branche |
+
+Teste la connexion par `/connexion`, l’accès direct à `/admin` avant et après connexion, puis la déconnexion. Les actions Next.js appellent le SDK côté serveur. Les écrans d’administration vérifient l’identifiant issu de la session Neon. Tout futur accès aux recettes privées et toute action de modification devront faire cette vérification avant d’appeler le dépôt ou le stockage. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
+
 ## Déployer sur Netlify en test
 
 Crée un site Netlify distinct pour cette démo et sélectionne la branche du prototype. Renseigne `prototype/next` comme **Base directory** pour utiliser le `netlify.toml` du prototype. Le fichier fixe Node 24, la commande `npm run build` et le dossier `.next`. L’adaptateur Netlify prend en charge le routage et `next/image`. [Configuration Netlify pour un dépôt avec plusieurs projets](https://docs.netlify.com/build/configure-builds/monorepos/#how-netlify-finds-your-configuration-files)

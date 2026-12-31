@@ -1,0 +1,17 @@
+import type { Metadata } from 'next';
+import { requireAdmin } from '../../server/admin-auth';
+import { SignOutForm } from './sign-out-form';
+
+export const metadata: Metadata = { title: 'Administration' };
+
+export default async function AdminPage() {
+  const user = await requireAdmin();
+
+  return (
+    <>
+      <h1>Administration</h1>
+      <p>Connecté avec {user.email}</p>
+      <SignOutForm />
+    </>
+  );
+}

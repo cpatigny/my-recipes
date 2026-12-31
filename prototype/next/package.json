@@ -12,6 +12,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",
     "@aws-sdk/s3-request-presigner": "^3.1200.0",
+    "@neon/auth": "^0.10.1",
     "@neondatabase/serverless": "^1.2.2",
     "next": "16.5.3",
     "react": "19.3.1",
