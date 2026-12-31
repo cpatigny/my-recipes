@@ -9,7 +9,7 @@ import { Icon } from '../Icon';
 export const Toast = ({ message, status, close }: ToastType) => {
   const [isShow, setIsShow] = useState(true);
 
-  let statusIcon = '';
+  let statusIcon: string;
 
   switch (status) {
     case 'success':

@@ -27,20 +27,12 @@ describe('replaceSpecialCharsWithDash', () => {
 describe('slugify', () => {
   const expectedStr = 'this-is-a-test';
 
-  test('should slugify text', () => {
-    const str = 'This is a test';
-    expect(slugify(str)).toBe(expectedStr);
-  });
-
-  test(`shouldn't have consecutive dashes`, () => {
-    const str = 'this !:;      is a test';
-    expect(slugify(str)).toBe(expectedStr);
-  });
-
-  test(`shouldn't end with dash`, () => {
-    const str = 'this is a test !';
-    expect(slugify(str)).toBe(expectedStr);
-  });
+  test.each(['This is a test', 'this !:;      is a test', 'this is a test !'])(
+    'should slugify %j',
+    str => {
+      expect(slugify(str)).toBe(expectedStr);
+    },
+  );
 });
 
 describe('strContains', () => {

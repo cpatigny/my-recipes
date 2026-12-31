@@ -4,7 +4,7 @@ MyRecipes est un carnet de recettes React qui utilise Firebase Auth, Realtime Da
 
 ## Démarrer en local
 
-Installe Node.js 24, le CLI Firebase et le JDK requis par ta version du CLI. Sur cette machine, le CLI 12.3.0 est disponible avec Java 20.
+Installe Node.js 24, Firebase CLI 16.0.1 et Java 25 pour utiliser les mêmes versions que la CI.
 
 Sous Windows, place le dossier `bin` du JDK avant le raccourci Oracle `javapath` dans le `PATH`. Si le raccourci lance Java à la place du CLI, l’émulateur Database peut conserver le port 19000 après l’arrêt.
 

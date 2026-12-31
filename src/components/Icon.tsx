@@ -1,10 +1,9 @@
 import { css, cx } from '../../styled-system/css';
-import { CssProperties } from '../../styled-system/types/system-types';
 
 interface IconProps extends React.HTMLAttributes<HTMLSpanElement> {
   name: string;
   className?: string;
-  fontSize?: CssProperties['fontSize'];
+  fontSize?: React.CSSProperties['fontSize'];
 }
 
 export const Icon = ({

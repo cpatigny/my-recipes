@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/no-hardcoded-passwords */
 import { FirebaseError } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { get, getDatabase, ref } from 'firebase/database';
@@ -21,6 +20,7 @@ export const signInWithMockedAdmin = async () => {
     ) {
       throw new Error(
         'mockedAdminCredentials is invalid, add the user to firebase authentication emulator or update credentials',
+        { cause: error },
       );
     }
   }
