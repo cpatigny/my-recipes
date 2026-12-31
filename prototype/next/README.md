@@ -24,6 +24,7 @@ Pour préparer l’intégration, utilise une base Neon de test vide et un bucket
 
 ```sh
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/001-recipes.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/002-recipe-editor.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/demo.sql
 ```
 
@@ -32,6 +33,8 @@ Le dépôt de recettes côté serveur utilise `DATABASE_URL`. Le stockage utilis
 Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste et les fiches lisent la base après vérification de la session administrateur. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
 
 Les photos du carnet privé sont servies par `/recette/:slug/photo`. Cette route vérifie la session, retrouve la clé enregistrée dans la recette, puis redirige vers un lien valable deux minutes. Le navigateur charge la photo directement, avec l’optimisation et la mise en cache partagée de Next.js désactivées pour cette route. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files), [Images authentifiées dans Next.js](https://nextjs.org/docs/app/api-reference/components/image#src)
+
+Le compte admin peut ajouter et modifier une recette dans le catalogue Neon. Le serveur enregistre la recette, les groupes, les ingrédients et les étapes dans une seule transaction. Une modification faite depuis un ancien formulaire est refusée pour préserver les changements enregistrés depuis son ouverture. Pour les nouveaux fichiers, configure `NEON_PHOTO_WRITE_KEY_ID` et `NEON_PHOTO_WRITE_SECRET` avec une clé d’écriture distincte. Les photos de 1 Mo maximum sont encodées en WebP. Les anciens objets restent dans le bucket après un remplacement ou un retrait.
 
 ## Connexion administrateur
 
@@ -61,14 +64,14 @@ npm run import:firebase -- "/chemin/snapshot.json" "/chemin/recipe-images"
 
 Le script valide les références et le chargement du SQL dans PostgreSQL en mémoire. Il affiche ensuite les décomptes et l’emplacement d’un dossier temporaire contenant `import.sql`, les photos sous `objects/recipes/` et `manifest.json`. Le manifeste associe chaque photo à son nom Firebase, sa clé Neon et son empreinte SHA-256. Les identifiants et slugs sont conservés. Les photos JPEG, PNG, WebP et AVIF sont copiées octet pour octet. Une photo absente, un format non pris en charge ou une référence orpheline interrompt la préparation. Le compte Firebase est recréé séparément dans Neon Auth.
 
-Pour la répétition sur Neon, utilise un bucket privé et une base de test vide avec `db/001-recipes.sql` appliqué. Configure un remote rclone `neon-test` avec des identifiants de lecture et d’écriture limités à cet environnement. Depuis le dossier de l’import préparé, si le manifeste contient des photos, copie-les et vérifie leur contenu avant de charger le SQL. [Configurer rclone pour Neon](https://neon.com/docs/storage/rclone)
+Pour la répétition sur Neon, utilise un bucket privé et une base de test vide avec les deux migrations de `db/` appliquées dans l’ordre. Configure un remote rclone `neon-test` avec des identifiants de lecture et d’écriture limités à cet environnement. Depuis le dossier de l’import préparé, si le manifeste contient des photos, copie-les et vérifie leur contenu avant de charger le SQL. [Configurer rclone pour Neon](https://neon.com/docs/storage/rclone)
 
 ```sh
 rclone copy --immutable objects "neon-test:$NEON_IMPORT_PHOTO_BUCKET"
 rclone check --download --one-way objects "neon-test:$NEON_IMPORT_PHOTO_BUCKET"
 ```
 
-Une fois la copie vérifiée, utilise une URI qui pointe vers la base de test. L’insertion s’effectue dans une seule transaction et refuse toute table de recettes déjà remplie. Compare les décomptes `INSERT` affichés par `psql` aux valeurs du manifeste.
+Une fois la copie vérifiée, utilise une URI qui pointe vers la base de test. L’insertion s’effectue dans une seule transaction et refuse toute table de recettes déjà remplie. Compare les décomptes `INSERT` affichés par `psql` aux valeurs non nulles du manifeste.
 
 ```sh
 psql -X "$NEON_IMPORT_DATABASE_URL" -v ON_ERROR_STOP=1 -f import.sql

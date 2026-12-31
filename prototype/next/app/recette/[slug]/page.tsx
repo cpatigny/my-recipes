@@ -80,6 +80,9 @@ export default async function RecipePage({ params }: Props) {
       <Link href="/" className="back-link">
         <span aria-hidden="true">←</span> Toutes les recettes
       </Link>
+      {usesNeonCatalog() && (
+        <p><Link href={`/modifier/${encodeURIComponent(slug)}`} className="recipe-link">Modifier la recette</Link></p>
+      )}
       <h1 className="recipe-title">{recipe.title}</h1>
       <RecipeMeta values={recipe.meta} />
       {recipe.photo && <RecipeImage photo={recipe.photo} detail />}

@@ -37,6 +37,7 @@ export default async function HomePage() {
   return (
     <>
       <h1>Le carnet de recettes</h1>
+      {usesNeonCatalog() && <p><Link href="/ajouter" className="recipe-link">Ajouter une recette</Link></p>}
       {cards.length === 0 && <p>Le carnet est vide.</p>}
       <ul className="recipe-list">
         {cards.map(recipe => (

@@ -1,14 +1,19 @@
 import 'server-only';
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { randomUUID } from 'node:crypto';
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import sharp from 'sharp';
 
 const recipePhotoKey = /^recipes\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\.(webp|avif|jpeg|jpg|png)$/;
 const downloadExpirationSeconds = 120;
 
-/** Call only after authorizing access to the recipe that owns the stored key. */
-export function createRecipePhotoSigner(env: Record<string, string | undefined> = process.env) {
-  const { AWS_ENDPOINT_URL_S3, AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, NEON_PHOTO_BUCKET } = env;
-  if (!AWS_ENDPOINT_URL_S3 || !AWS_REGION || !AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !NEON_PHOTO_BUCKET) {
+function photoStorage(
+  env: Record<string, string | undefined>,
+  accessKeyId: string | undefined,
+  secretAccessKey: string | undefined,
+) {
+  const { AWS_ENDPOINT_URL_S3, AWS_REGION, NEON_PHOTO_BUCKET } = env;
+  if (!AWS_ENDPOINT_URL_S3 || !AWS_REGION || !accessKeyId || !secretAccessKey || !NEON_PHOTO_BUCKET) {
     throw new Error('Neon photo storage is not configured');
   }
 
@@ -21,21 +26,55 @@ export function createRecipePhotoSigner(env: Record<string, string | undefined> 
   const client = new S3Client({
     endpoint: endpoint.origin,
     region: AWS_REGION,
-    credentials: {
-      accessKeyId: AWS_ACCESS_KEY_ID,
-      secretAccessKey: AWS_SECRET_ACCESS_KEY,
-    },
+    credentials: { accessKeyId, secretAccessKey },
     forcePathStyle: true,
+    requestChecksumCalculation: 'WHEN_REQUIRED',
   });
+  return { client, bucket: NEON_PHOTO_BUCKET };
+}
+
+/** Call only after authorizing access to the recipe that owns the stored key. */
+export function createRecipePhotoSigner(env: Record<string, string | undefined> = process.env) {
+  const { client, bucket } = photoStorage(env, env.AWS_ACCESS_KEY_ID, env.AWS_SECRET_ACCESS_KEY);
 
   return (key: string) => {
     if (!recipePhotoKey.test(key)) throw new Error('Invalid recipe photo key');
     return getSignedUrl(client, new GetObjectCommand({
-      Bucket: NEON_PHOTO_BUCKET,
+      Bucket: bucket,
       Key: key,
       ResponseCacheControl: 'private, no-store',
     }), {
       expiresIn: downloadExpirationSeconds,
     });
   };
+}
+
+export async function encodeRecipePhoto(file: File) {
+  if (!file.size || file.size > 1024 * 1024) throw new Error('Choisis une photo de 1 Mo maximum.');
+  const image = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 24_000_000 });
+  const { format, compression } = await image.metadata();
+  if (!['jpeg', 'png', 'webp'].includes(format ?? '') && !(format === 'heif' && compression === 'av1')) {
+    throw new Error('Choisis une photo JPEG, PNG, WebP ou AVIF.');
+  }
+  return image.rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 84 }).toBuffer();
+}
+
+export async function uploadRecipePhoto(id: string, bytes: Buffer) {
+  const key = `recipes/${id}/${randomUUID()}.webp`;
+  if (!recipePhotoKey.test(key)) throw new Error('Invalid recipe photo key');
+  const env = process.env;
+  const { client, bucket } = photoStorage(env, env.NEON_PHOTO_WRITE_KEY_ID, env.NEON_PHOTO_WRITE_SECRET);
+  try {
+    await client.send(new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: bytes,
+      ContentType: 'image/webp',
+      CacheControl: 'private, no-store',
+    }));
+    return key;
+  } finally {
+    client.destroy();
+  }
 }

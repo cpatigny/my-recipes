@@ -1,7 +1,9 @@
 import 'server-only';
 import { neon } from '@neondatabase/serverless';
 
-type Query = <Row>(statement: string, parameters?: string[]) => Promise<Row[]>;
+import type { EditorOptions, RecipeDraft } from '../editor/recipe-draft.ts';
+
+type Query = <Row>(statement: string, parameters?: (string | number | null)[]) => Promise<Row[]>;
 
 export interface RecipeSummary {
   id: string;
@@ -17,6 +19,7 @@ export interface RecipeSummary {
 }
 
 export interface RecipeDetail extends RecipeSummary {
+  revision: number;
   groups: { id: string; name: string; position: number }[];
   ingredients: {
     id: string;
@@ -45,6 +48,48 @@ const summaryColumns = `
 
 export function createRecipeRepository(query: Query) {
   return {
+    async editorState(id: string) {
+      const [recipe] = await query<{ revision: number; photo_key: string | null }>(
+        'SELECT revision, photo_key FROM recipes WHERE id = $1',
+        [id],
+      );
+      return recipe ?? null;
+    },
+    async editorOptions(): Promise<EditorOptions> {
+      const [categories, ingredients, units] = await Promise.all([
+        query<EditorOptions['categories'][number]>('SELECT id, name FROM recipe_categories ORDER BY name, id'),
+        query<EditorOptions['ingredients'][number]>('SELECT id, name, plural FROM ingredient_details ORDER BY name, id'),
+        query<EditorOptions['units'][number]>('SELECT id, singular, plural, symbol FROM ingredient_units ORDER BY singular, id'),
+      ]);
+      return { categories, ingredients, units };
+    },
+    async save(id: string, revision: number | null, draft: RecipeDraft, photoKey: string | null) {
+      const recipe = {
+        slug: draft.slug,
+        title: draft.title,
+        category_id: draft.categoryId || null,
+        cook_time_minutes: draft.cookTime === '' ? null : Number(draft.cookTime),
+        servings: draft.servings,
+        servings_unit: draft.servingsUnit,
+        photo_key: photoKey,
+      };
+      const groups = draft.groups.map((group, position) => ({ ...group, position }));
+      const ingredients = draft.ingredients.map((ingredient, position) => ({
+        id: ingredient.id,
+        position,
+        quantity: ingredient.quantity.replace(',', '.') || null,
+        details_id: ingredient.detailsId,
+        group_id: ingredient.groupId || null,
+        unit_id: ingredient.unitId || null,
+        preposition: ingredient.preposition || null,
+        additional_info: ingredient.additionalInfo || null,
+      }));
+      const steps = draft.steps.map((step, position) => ({ ...step, position }));
+
+      await query('SELECT public.save_recipe($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6::jsonb)', [
+        id, revision, JSON.stringify(recipe), JSON.stringify(groups), JSON.stringify(ingredients), JSON.stringify(steps),
+      ]);
+    },
     async findPhotoKey(slug: string): Promise<string | null> {
       const [recipe] = await query<{ photo_key: string | null }>(
         'SELECT photo_key FROM recipes WHERE slug = $1',
@@ -60,7 +105,7 @@ export function createRecipeRepository(query: Query) {
     `),
     async findBySlug(slug: string): Promise<RecipeDetail | null> {
       const [recipe] = await query<RecipeDetail>(`
-        SELECT ${summaryColumns},
+        SELECT ${summaryColumns}, r.revision,
           COALESCE((
             SELECT jsonb_agg(
               jsonb_build_object('id', g.id, 'name', g.name, 'position', g.position)
@@ -101,7 +146,7 @@ export function createNeonRecipeRepository(databaseUrl = process.env.DATABASE_UR
   if (!databaseUrl) throw new Error('DATABASE_URL is required for the Neon recipe repository');
 
   const sql = neon(databaseUrl);
-  return createRecipeRepository(async <Row>(statement: string, parameters: string[] = []) => {
+  return createRecipeRepository(async <Row>(statement: string, parameters: (string | number | null)[] = []) => {
     return await sql.query(statement, parameters) as Row[];
   });
 }
