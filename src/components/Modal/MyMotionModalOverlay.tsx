@@ -30,20 +30,21 @@ const MyModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(
 
 export const MotionModalOverlay = motion.create(MyModalOverlay);
 
-interface MyModalOverlayProps extends Omit<ModalOverlayProps, 'style'> {
+interface MyModalOverlayProps
+  extends Pick<ModalOverlayProps, 'isOpen' | 'onOpenChange'> {
   children: React.ReactNode;
 }
 
 export const MyMotionModalOverlay = ({
   isOpen,
   children,
-  ...props
+  onOpenChange,
 }: MyModalOverlayProps) => {
   return (
     <AnimatePresence>
       {isOpen && (
         <MotionModalOverlay
-          {...props}
+          onOpenChange={onOpenChange}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
