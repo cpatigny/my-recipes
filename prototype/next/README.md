@@ -47,6 +47,33 @@ Définis ces variables côté serveur dans `.env.local` pour le développement o
 
 Teste la connexion par `/connexion`, l’accès direct à `/admin` avant et après connexion, puis la déconnexion. Les actions Next.js appellent le SDK côté serveur. Les écrans d’administration vérifient l’identifiant issu de la session Neon. Tout futur accès aux recettes privées et toute action de modification devront faire cette vérification avant d’appeler le dépôt ou le stockage. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
 
+## Préparation de l’import Firebase
+
+L’import travaille à partir de deux copies locales. Utilise le JSON exporté à la racine de Realtime Database et le dossier contenant les fichiers de `recipe-images/` dans Firebase Storage. Conserve les noms d’origine, y compris les espaces et les accents, et garde ces fichiers hors du dépôt. [Exporter Realtime Database en JSON](https://firebase.google.com/docs/database/manage-data-console)
+
+Depuis `prototype/next` avec Node 24, exécute la commande suivante en indiquant les chemins des copies locales.
+
+```sh
+npm run import:firebase -- "/chemin/snapshot.json" "/chemin/recipe-images"
+```
+
+Le script valide les références et le chargement du SQL dans PostgreSQL en mémoire. Il affiche ensuite les décomptes et l’emplacement d’un dossier temporaire contenant `import.sql`, les photos sous `objects/recipes/` et `manifest.json`. Le manifeste associe chaque photo à son nom Firebase, sa clé Neon et son empreinte SHA-256. Les identifiants et slugs sont conservés. Les photos JPEG, PNG, WebP et AVIF sont copiées octet pour octet. Une photo absente, un format non pris en charge ou une référence orpheline interrompt la préparation. Le compte Firebase est recréé séparément dans Neon Auth.
+
+Pour la répétition sur Neon, utilise un bucket privé et une base de test vide avec `db/001-recipes.sql` appliqué. Configure un remote rclone `neon-test` avec des identifiants de lecture et d’écriture limités à cet environnement. Depuis le dossier de l’import préparé, si le manifeste contient des photos, copie-les et vérifie leur contenu avant de charger le SQL. [Configurer rclone pour Neon](https://neon.com/docs/storage/rclone)
+
+```sh
+rclone copy --immutable objects "neon-test:$NEON_IMPORT_PHOTO_BUCKET"
+rclone check --download --one-way objects "neon-test:$NEON_IMPORT_PHOTO_BUCKET"
+```
+
+Une fois la copie vérifiée, utilise une URI qui pointe vers la base de test. L’insertion s’effectue dans une seule transaction et refuse toute table de recettes déjà remplie. Compare les décomptes `INSERT` affichés par `psql` aux valeurs du manifeste.
+
+```sh
+psql -X "$NEON_IMPORT_DATABASE_URL" -v ON_ERROR_STOP=1 -f import.sql
+```
+
+Utilise un nouvel environnement vide pour rejouer l’import depuis une autre sauvegarde. Garde le SQL et le manifeste dans le dossier privé de la sauvegarde.
+
 ## Déployer sur Netlify en test
 
 Crée un site Netlify distinct pour cette démo et sélectionne la branche du prototype. Renseigne `prototype/next` comme **Base directory** pour utiliser le `netlify.toml` du prototype. Le fichier fixe Node 24, la commande `npm run build` et le dossier `.next`. L’adaptateur Netlify prend en charge le routage et `next/image`. [Configuration Netlify pour un dépôt avec plusieurs projets](https://docs.netlify.com/build/configure-builds/monorepos/#how-netlify-finds-your-configuration-files)

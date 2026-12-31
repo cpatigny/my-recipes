@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 export default defineConfig([
   globalIgnores(['.next/', 'next-env.d.ts']),
   {
-    files: ['server/**/*.ts'],
+    files: ['server/**/*.ts', 'migration/**/*.ts'],
     extends: [tseslint.configs.recommended],
   },
   {
