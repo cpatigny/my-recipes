@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { hstack } from '../../../styled-system/patterns';
 import { useToast } from '../../contexts/ToastContext';
 import { deleteRecipe } from '../../helpers/recipe.helpers';

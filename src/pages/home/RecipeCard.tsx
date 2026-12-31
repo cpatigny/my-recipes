@@ -6,7 +6,7 @@ import { getRecipePath } from '../../routes';
 import { Recipe } from '../../types/recipe';
 import { ShoppingListItem } from '../../types/shoppingList';
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { button } from '../../recipes/button';
 

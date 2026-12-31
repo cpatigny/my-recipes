@@ -4,7 +4,7 @@ import { logOut } from '../../helpers/auth.helpers';
 import { Link } from './Menu';
 
 import { motion } from 'framer-motion';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 import { Icon } from '../Icon';
 
 const topBottomPadding = '0.4rem';

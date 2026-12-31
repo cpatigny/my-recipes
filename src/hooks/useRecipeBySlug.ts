@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { useRecipes } from '../contexts/RecipesContext';
 import { useState, useEffect } from 'react';
 import { RecipeWithId } from '../types/recipe';

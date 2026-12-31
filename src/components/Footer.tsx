@@ -4,7 +4,7 @@ import { ROUTES } from '../routes';
 import { flex } from '../../styled-system/patterns';
 import { css } from '../../styled-system/css';
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 interface FooterProps {
   user: User | null;

@@ -1,7 +1,7 @@
 import { Category as CategoryType } from '../../types/category';
 import { getCategoryPath } from '../../routes';
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 interface CategoryProps {
   category: CategoryType;
