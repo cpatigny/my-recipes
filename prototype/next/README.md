@@ -18,7 +18,7 @@ Le serveur de développement affiche son adresse, généralement `http://localho
 
 ## Données et photos
 
-`npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que la génération d’un lien temporaire pour une photo. Les pages affichent encore le jeu de démo statique.
+`npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que l’autorisation et la génération d’un lien temporaire pour une photo.
 
 Pour préparer l’intégration, utilise une base Neon de test vide et un bucket privé sur le même environnement. Applique une fois le schéma, puis charge les données fictives avec `psql` depuis `prototype/next`.
 
@@ -29,7 +29,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/demo.sql
 
 Le dépôt de recettes côté serveur utilise `DATABASE_URL`. Le stockage utilise `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
 
-Les modules PostgreSQL et stockage pourront être appelés par les pages et actions serveur une fois les autorisations en place. Chaque lien de lecture reste valable deux minutes et doit être émis après une vérification d’accès à la recette. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files)
+Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste et les fiches lisent la base après vérification de la session administrateur. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
+
+Les photos du carnet privé sont servies par `/recette/:slug/photo`. Cette route vérifie la session, retrouve la clé enregistrée dans la recette, puis redirige vers un lien valable deux minutes. Le navigateur charge la photo directement, avec l’optimisation et la mise en cache partagée de Next.js désactivées pour cette route. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files), [Images authentifiées dans Next.js](https://nextjs.org/docs/app/api-reference/components/image#src)
 
 ## Connexion administrateur
 

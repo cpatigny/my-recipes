@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { requireAdmin } from '../../server/admin-auth';
 import { SignOutForm } from './sign-out-form';
 
@@ -11,6 +12,7 @@ export default async function AdminPage() {
     <>
       <h1>Administration</h1>
       <p>Connecté avec {user.email}</p>
+      <Link href="/" className="back-link">Ouvrir le carnet</Link>
       <SignOutForm />
     </>
   );

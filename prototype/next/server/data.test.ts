@@ -22,6 +22,7 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
     assert.equal(recipe.servings, '2 à 3');
     assert.equal(recipe.categorySlug, 'plats');
     assert.equal(recipe.photoKey, 'recipes/demo-carottes/photo.webp');
+    assert.equal(await repository.findPhotoKey(recipe.slug), recipe.photoKey);
     assert.deepEqual(recipe.groups.map(({ id }) => id), ['legumes', 'sauce']);
     assert.deepEqual(recipe.ingredients.map(({ id, quantity, groupId }) => [id, quantity, groupId]), [
       ['i-1', '200', 'legumes'],
@@ -38,6 +39,8 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
     assert.ok(sparse);
     assert.equal(sparse.cookTimeMinutes, null);
     assert.equal(sparse.photoKey, null);
+    assert.equal(await repository.findPhotoKey(sparse.slug), null);
+    assert.equal(await repository.findPhotoKey('recette-inconnue'), null);
     assert.deepEqual([sparse.groups, sparse.ingredients, sparse.steps], [[], [], []]);
     assert.equal(await repository.findBySlug('recette-inconnue'), null);
 
@@ -62,6 +65,7 @@ test('signs the expected private object path with a short expiration', async () 
   assert.equal(url.origin, 'https://storage.example.test');
   assert.equal(url.pathname, '/demo-photos/recipes/demo-carottes/photo.webp');
   assert.equal(url.searchParams.get('X-Amz-Expires'), '120');
+  assert.equal(url.searchParams.get('response-cache-control'), 'private, no-store');
   assert.ok(url.searchParams.get('X-Amz-Signature'));
   assert.throws(() => signPhoto('recipes/../photo.webp'), /Invalid recipe photo key/);
 });

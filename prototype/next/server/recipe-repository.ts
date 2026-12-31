@@ -3,7 +3,7 @@ import { neon } from '@neondatabase/serverless';
 
 type Query = <Row>(statement: string, parameters?: string[]) => Promise<Row[]>;
 
-interface RecipeSummary {
+export interface RecipeSummary {
   id: string;
   slug: string;
   title: string;
@@ -16,7 +16,7 @@ interface RecipeSummary {
   photoKey: string | null;
 }
 
-interface RecipeDetail extends RecipeSummary {
+export interface RecipeDetail extends RecipeSummary {
   groups: { id: string; name: string; position: number }[];
   ingredients: {
     id: string;
@@ -45,6 +45,13 @@ const summaryColumns = `
 
 export function createRecipeRepository(query: Query) {
   return {
+    async findPhotoKey(slug: string): Promise<string | null> {
+      const [recipe] = await query<{ photo_key: string | null }>(
+        'SELECT photo_key FROM recipes WHERE slug = $1',
+        [slug],
+      );
+      return recipe?.photo_key ?? null;
+    },
     list: () => query<RecipeSummary>(`
       SELECT ${summaryColumns}
       FROM recipes r

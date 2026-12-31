@@ -5,7 +5,7 @@ import './styles.css';
 
 export const metadata: Metadata = {
   title: { default: 'MyRecipes', template: '%s | MyRecipes' },
-  description: 'Carnet de recettes de démonstration.',
+  description: 'Carnet de recettes.',
   robots: { index: false, follow: false },
 };
 
