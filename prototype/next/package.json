@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --conditions=react-server --test server/*.test.ts migration/*.test.ts catalog/*.test.ts",
-    "import:firebase": "node migration/cli.ts"
+    "import:firebase": "node migration/cli.ts",
+    "essai": "node rehearsal/start.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",
@@ -27,6 +29,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@next/eslint-plugin-next": "16.5.3",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

@@ -26,7 +26,7 @@ export default async function EditRecipePage({ params }: PageProps<'/modifier/[s
         key={recipe.id}
         options={options}
         action={saveRecipe.bind(null, { id: recipe.id, revision: recipe.revision })}
-        currentPhoto={recipe.photoKey ? catalogPhoto(recipe.slug).src : undefined}
+        currentPhoto={recipe.photoKey ? catalogPhoto(recipe.slug, recipe.revision).src : undefined}
         initial={{
           title: recipe.title,
           slug: recipe.slug,

@@ -79,4 +79,12 @@ test('signs the expected private object path with a short expiration', async () 
 test('fails closed without explicit server configuration', () => {
   assert.throws(() => createNeonRecipeRepository(''), /DATABASE_URL/);
   assert.throws(() => createRecipePhotoSigner({}), /not configured/);
+  assert.throws(() => createRecipePhotoSigner({
+    MYRECIPES_LOCAL_PREVIEW: '1',
+    AWS_ENDPOINT_URL_S3: 'http://127.0.0.1:1234',
+    AWS_REGION: 'eu-central-1',
+    AWS_ACCESS_KEY_ID: 'fixture-key',
+    AWS_SECRET_ACCESS_KEY: 'fixture-secret',
+    NEON_PHOTO_BUCKET: 'demo-photos',
+  }), /requires an HTTPS endpoint/);
 });
