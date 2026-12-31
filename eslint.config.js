@@ -7,7 +7,7 @@ import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['coverage/', 'test-results/', 'playwright-report/', '.vitest/'] },
+  { ignores: ['coverage/', 'test-results/', 'playwright-report/', '.vitest/', 'prototype/next/'] },
   {
     files: ['src/**/*.{js,ts,jsx,tsx}'],
     extends: [
