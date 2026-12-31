@@ -177,8 +177,7 @@ export const Home = () => {
     }
 
     if (selectedCategory) {
-      let count = 0;
-      count = recipes
+      const count = recipes
         ? countRecipesByCategory(recipes, selectedCategory.id)
         : 0;
       return `${selectedCategory.name} (${count})`;

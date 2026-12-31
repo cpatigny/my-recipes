@@ -97,7 +97,9 @@ export const RecipeCard = ({
         <div
           className={css({
             rounded: '2xl',
-            bg: 'transparent center/cover no-repeat',
+            backgroundPosition: 'center',
+            backgroundSize: 'cover',
+            backgroundRepeat: 'no-repeat',
             pos: 'absolute',
             w: '100%',
             h: '100%',

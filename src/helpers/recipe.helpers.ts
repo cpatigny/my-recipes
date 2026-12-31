@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/pseudo-random */
 import { getDatabase, push, ref, remove, update } from 'firebase/database';
 import { deleteObject, getStorage, ref as storageRef } from 'firebase/storage';
 import {

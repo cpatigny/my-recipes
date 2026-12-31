@@ -145,12 +145,10 @@ export const getIngredientText = (
     ingredientAmount += unitName ? ` ${unitName}` : '';
   }
 
-  let ingredientText = '';
-  if (ingredientAmount.length === 0) {
-    ingredientText = `${ingredientName} ${additionalInfo}`;
-  } else {
-    ingredientText = `${ingredientAmount} ${prepositionText}${ingredientName} ${additionalInfo}`;
-  }
+  const ingredientText =
+    ingredientAmount.length === 0
+      ? `${ingredientName} ${additionalInfo}`
+      : `${ingredientAmount} ${prepositionText}${ingredientName} ${additionalInfo}`;
 
   return {
     ingredientText,

@@ -11,7 +11,7 @@
     "build": "tsc && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "prepare": "husky && panda codegen",
+    "prepare": "husky && panda codegen --clean",
     "test": "vitest",
     "test:unit": "vitest run --exclude \"**/category.helpers.test.ts\"",
     "test:firebase": "firebase emulators:exec --config firebase.emulators.json --project demo-my-recipes --only auth,database,storage \"npm run firebase:seed && npm run test -- --run\"",
@@ -35,32 +35,41 @@
     "use-immer": "^0.11.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.13.0",
+    "@eslint/js": "^10.0.1",
     "@faker-js/faker": "^10.6.0",
-    "@pandacss/dev": "^0.47.0",
+    "@pandacss/dev": "^2.8.0",
+    "@pandacss/preset-base": "^2.8.0",
+    "@pandacss/preset-panda": "^2.8.0",
     "@playwright/test": "1.66.1",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/eslint__js": "^8.42.3",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "5.1.2",
-    "@vitest/eslint-plugin": "^1.1.7",
-    "eslint": "^9.13.0",
+    "@vitest/eslint-plugin": "^1.6.30",
+    "eslint": "^10.17.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "eslint-plugin-sonarjs": "^3.0.2",
-    "husky": "^9.1.6",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "husky": "^9.1.7",
     "jsdom": "^31.3.0",
-    "postcss": "^8.4.27",
-    "prettier": "^3.2.5",
-    "typescript": "^5.6.3",
-    "typescript-eslint": "^8.12.2",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "workbox-build@7.4.1": {
+      "glob": "^15.0.20"
+    }
   }
 }

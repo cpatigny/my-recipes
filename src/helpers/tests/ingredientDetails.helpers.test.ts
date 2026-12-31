@@ -40,7 +40,7 @@ describe('getMatchingIngredientsDetails', () => {
       stringWithNoMatch,
       ingredientsDetails,
     );
-    expect(matchingItems.length).toBe(0);
+    expect(matchingItems).toHaveLength(0);
   });
 });
 
