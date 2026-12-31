@@ -1,34 +1,55 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import { connection } from 'next/server';
+import { requireAdmin } from '../server/admin-auth';
+import { usesNeonCatalog } from '../server/catalog-mode';
+import { createNeonRecipeRepository } from '../server/recipe-repository';
+import { catalogPhoto, RecipeImage, recipeHref, RecipeMeta } from './recipe-presentation';
 import { recipes } from './recipes';
 
-export default function HomePage() {
+async function loadCards() {
+  if (!usesNeonCatalog()) {
+    return recipes.map(recipe => ({
+      slug: recipe.slug,
+      title: recipe.title,
+      description: recipe.description,
+      meta: [`${recipe.minutes} min`, `${recipe.servings} personnes`],
+      photo: { src: recipe.image, alt: recipe.imageAlt },
+    }));
+  }
+
+  await requireAdmin();
+  return (await createNeonRecipeRepository().list()).map(recipe => ({
+    slug: recipe.slug,
+    title: recipe.title,
+    description: null,
+    meta: [
+      recipe.categoryName,
+      recipe.cookTimeMinutes === null ? null : `${recipe.cookTimeMinutes} min`,
+      `${recipe.servings} ${recipe.servingsUnit}`.trim(),
+    ],
+    photo: recipe.photoKey ? catalogPhoto(recipe.slug) : null,
+  }));
+}
+
+export default async function HomePage() {
+  await connection();
+  const cards = await loadCards();
   return (
     <>
       <h1>Le carnet de recettes</h1>
+      {cards.length === 0 && <p>Le carnet est vide.</p>}
       <ul className="recipe-list">
-        {recipes.map(recipe => (
+        {cards.map(recipe => (
           <li key={recipe.slug}>
-            <article className="recipe-card">
-              <Image
-                src={recipe.image}
-                alt={recipe.imageAlt}
-                width={960}
-                height={720}
-                sizes="(max-width: 720px) 100vw, 520px"
-                className="card-image"
-                preload
-              />
+            <article className={recipe.photo ? 'recipe-card' : 'recipe-card recipe-card--no-photo'}>
+              {recipe.photo && <RecipeImage photo={recipe.photo} />}
               <div className="card-body">
-                <p className="recipe-meta">
-                  {recipe.minutes} min <span aria-hidden="true">·</span>{' '}
-                  {recipe.servings} personnes
-                </p>
+                <RecipeMeta values={recipe.meta} />
                 <h2>{recipe.title}</h2>
-                <p className="description">{recipe.description}</p>
+                {recipe.description && <p className="description">{recipe.description}</p>}
                 <Link
                   className="recipe-link"
-                  href={`/recette/${recipe.slug}`}
+                  href={recipeHref(recipe.slug)}
                   aria-label={`Voir la recette ${recipe.title}`}
                 >
                   Voir la recette <span aria-hidden="true">→</span>

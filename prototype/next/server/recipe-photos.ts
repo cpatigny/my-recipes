@@ -30,7 +30,11 @@ export function createRecipePhotoSigner(env: Record<string, string | undefined> 
 
   return (key: string) => {
     if (!recipePhotoKey.test(key)) throw new Error('Invalid recipe photo key');
-    return getSignedUrl(client, new GetObjectCommand({ Bucket: NEON_PHOTO_BUCKET, Key: key }), {
+    return getSignedUrl(client, new GetObjectCommand({
+      Bucket: NEON_PHOTO_BUCKET,
+      Key: key,
+      ResponseCacheControl: 'private, no-store',
+    }), {
       expiresIn: downloadExpirationSeconds,
     });
   };

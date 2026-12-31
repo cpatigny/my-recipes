@@ -1,0 +1,15 @@
+import { getAdminUser } from '../../../../server/admin-auth';
+import { usesNeonCatalog } from '../../../../server/catalog-mode';
+import { privatePhotoResponse } from '../../../../server/private-photo-response';
+import { createRecipePhotoSigner } from '../../../../server/recipe-photos';
+import { createNeonRecipeRepository } from '../../../../server/recipe-repository';
+
+export async function GET(_request: Request, { params }: RouteContext<'/recette/[slug]/photo'>) {
+  const { slug } = await params;
+  return privatePhotoResponse(slug, {
+    isEnabled: usesNeonCatalog(),
+    hasAccess: async () => Boolean(await getAdminUser()),
+    findPhotoKey: slug => createNeonRecipeRepository().findPhotoKey(slug),
+    signPhoto: key => createRecipePhotoSigner()(key),
+  });
+}

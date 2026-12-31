@@ -21,13 +21,17 @@ export function getAdminAuth() {
   };
 }
 
-export async function requireAdmin() {
-  await connection();
+export async function getAdminUser() {
   const service = getAdminAuth();
-  if (!service) redirect('/connexion');
+  if (!service) return null;
 
   const { data, error } = await service.auth.getSession();
-  const admin = error ? null : selectAdminUser(data, service.adminId);
+  return error ? null : selectAdminUser(data, service.adminId);
+}
+
+export async function requireAdmin() {
+  await connection();
+  const admin = await getAdminUser();
   if (!admin) redirect('/connexion');
 
   return admin;
