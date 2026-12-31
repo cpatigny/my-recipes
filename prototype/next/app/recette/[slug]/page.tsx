@@ -11,6 +11,7 @@ import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { RecipeIngredients } from '../../recipe-ingredients';
 import { catalogPhoto, RecipeImage, RecipeMeta } from '../../recipe-presentation';
 import { recipes } from '../../recipes';
+import { DeleteRecipeForm } from './delete-recipe-form';
 
 type Props = PageProps<'/recette/[slug]'>;
 
@@ -44,6 +45,7 @@ async function loadRecipe(slug: string) {
   return {
     privateRecipe: {
       id: recipe.id,
+      revision: recipe.revision,
       servings: recipe.servings,
       servingsUnit: recipe.servingsUnit,
       ingredients: recipe.ingredients,
@@ -86,6 +88,8 @@ export default async function RecipePage({ params, searchParams }: Props) {
       {usesNeonCatalog() && (
         <p><Link href={`/modifier/${encodeURIComponent(slug)}`} className="recipe-link">Modifier la recette</Link></p>
       )}
+      {recipe.privateRecipe && <DeleteRecipeForm id={recipe.privateRecipe.id}
+        revision={recipe.privateRecipe.revision} title={recipe.title} />}
       <h1 className="recipe-title">{recipe.title}</h1>
       <RecipeMeta values={recipe.meta} />
       {recipe.photo && <RecipeImage photo={recipe.photo} detail />}

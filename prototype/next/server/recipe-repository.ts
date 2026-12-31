@@ -1,10 +1,7 @@
 import 'server-only';
-import { neon } from '@neondatabase/serverless';
-
 import type { EditorOptions, RecipeDraft } from '../editor/recipe-draft.ts';
 import type { ShoppingRecipe } from '../catalog/shopping.ts';
-
-type Query = <Row>(statement: string, parameters?: (string | number | null)[]) => Promise<Row[]>;
+import { createNeonQuery, type Query } from './database.ts';
 
 export interface RecipeSummary {
   id: string;
@@ -65,6 +62,13 @@ const ingredientsColumn = `
 
 export function createRecipeRepository(query: Query) {
   return {
+    async remove(id: string, revision: number) {
+      const [removed] = await query<{ id: string }>(
+        'DELETE FROM recipes WHERE id = $1 AND revision = $2 RETURNING id',
+        [id, revision],
+      );
+      return Boolean(removed);
+    },
     listCategories: () => query<{ slug: string; name: string }>(
       'SELECT slug, name FROM recipe_categories ORDER BY name, slug',
     ),
@@ -156,10 +160,5 @@ export function createRecipeRepository(query: Query) {
 }
 
 export function createNeonRecipeRepository(databaseUrl = process.env.DATABASE_URL) {
-  if (!databaseUrl) throw new Error('DATABASE_URL is required for the Neon recipe repository');
-
-  const sql = neon(databaseUrl);
-  return createRecipeRepository(async <Row>(statement: string, parameters: (string | number | null)[] = []) => {
-    return await sql.query(statement, parameters) as Row[];
-  });
+  return createRecipeRepository(createNeonQuery(databaseUrl));
 }

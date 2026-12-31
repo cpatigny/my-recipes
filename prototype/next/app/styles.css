@@ -157,6 +157,22 @@ button.recipe-link:disabled { opacity: .7; cursor: wait; }
   font: inherit;
 }
 .editor-error { color: #933f27; }
+.admin-entry {
+  margin-block: 1rem;
+  padding: .8rem 1rem;
+  color: #242a24;
+  background: #fffdf8;
+  border: 1px solid #dfdacd;
+  border-radius: .5rem;
+}
+.admin-entry summary { cursor: pointer; font-weight: 650; }
+.admin-remove { margin-block: .75rem; }
+.remove-form {
+  padding: .65rem 1rem;
+  margin-block: .75rem;
+  background: #f3e5dc;
+  border-radius: .5rem;
+}
 .back-link { display: inline-block; margin-bottom: 1.25rem; color: #933f27; }
 .recipe-title { margin-bottom: .75rem; }
 .detail-image { margin-block: 1.5rem 2rem; max-height: 31rem; border-radius: 1rem; }
