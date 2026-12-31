@@ -1,0 +1,87 @@
+import type { RecipeDetail } from '../server/recipe-repository.ts';
+
+export type CatalogIngredient = RecipeDetail['ingredients'][number];
+
+export interface ShoppingItem {
+  id: string;
+  servingsNb: number;
+}
+
+export interface ShoppingRecipe {
+  id: string;
+  slug: string;
+  title: string;
+  servings: string;
+  servingsUnit: string;
+  ingredients: CatalogIngredient[];
+}
+
+export const shoppingStorageKey = 'shopping-list';
+
+export function parseShoppingList(raw: string): ShoppingItem[] {
+  if (!raw) return [];
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(value)) return [];
+
+  const items = new Map<string, ShoppingItem>();
+  for (const candidate of value) {
+    if (!candidate || typeof candidate.id !== 'string' || !candidate.id ||
+        typeof candidate.servingsNb !== 'number' || !Number.isFinite(candidate.servingsNb) ||
+        candidate.servingsNb < 0) continue;
+    items.set(candidate.id, { id: candidate.id, servingsNb: candidate.servingsNb });
+  }
+  return [...items.values()];
+}
+
+export function servingCount(text: string) {
+  const value = Number(text.trim().replace(',', '.'));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+export function servingRatio(base: string, selected: number) {
+  const count = servingCount(base);
+  return count && selected > 0 ? selected / count : 1;
+}
+
+const quantityFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, useGrouping: false });
+
+export function formatIngredient(ingredient: CatalogIngredient, quantity = Number(ingredient.quantity)) {
+  const plural = quantity >= 2;
+  const name = plural && ingredient.plural ? ingredient.plural : ingredient.name;
+  const unit = ingredient.unitSymbol || (plural ? ingredient.unitPlural : ingredient.unitSingular);
+  const preposition = ingredient.preposition?.trim();
+  const nameWithPreposition = preposition
+    ? `${preposition}${/['’]$/.test(preposition) ? '' : ' '}${name}`
+    : name;
+
+  const parts = quantity
+    ? [quantity === 0.25 ? '1/4' : quantity === 0.5 ? '1/2' : quantityFormat.format(quantity),
+      unit, nameWithPreposition, ingredient.additionalInfo]
+    : [name, ingredient.additionalInfo];
+  return parts.filter(Boolean).join(' ');
+}
+
+export function consolidateShoppingList(items: ShoppingItem[], recipes: ShoppingRecipe[]) {
+  const recipesById = new Map(recipes.map(recipe => [recipe.id, recipe]));
+  const lines = new Map<string, { ingredient: CatalogIngredient; quantity: number }>();
+  for (const item of items) {
+    const recipe = recipesById.get(item.id);
+    if (!recipe) continue;
+    const ratio = servingRatio(recipe.servings, item.servingsNb);
+    for (const ingredient of recipe.ingredients) {
+      const key = JSON.stringify([
+        ingredient.detailsId, ingredient.unitId, ingredient.additionalInfo, ingredient.quantity === null,
+      ]);
+      const quantity = Number(ingredient.quantity) * ratio;
+      const line = lines.get(key);
+      if (line) line.quantity += quantity;
+      else lines.set(key, { ingredient, quantity });
+    }
+  }
+  return [...lines].map(([key, { ingredient, quantity }]) => ({ key, text: formatIngredient(ingredient, quantity) }));
+}

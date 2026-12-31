@@ -17,6 +17,7 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
 
     const summaries = await repository.list();
     assert.deepEqual(summaries.map(({ id }) => id), ['demo-carottes', 'demo-bouillon']);
+    assert.deepEqual(await repository.listCategories(), [{ name: 'Plats', slug: 'plats' }]);
 
     const recipe = await repository.findBySlug('carottes-roties-au-tahini');
     assert.ok(recipe);
@@ -24,6 +25,10 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
     assert.equal(recipe.categorySlug, 'plats');
     assert.equal(recipe.photoKey, 'recipes/demo-carottes/photo.webp');
     assert.equal(await repository.findPhotoKey(recipe.slug), recipe.photoKey);
+    const basket = await repository.listShoppingRecipes([recipe.id, 'recette-supprimee']);
+    assert.equal(basket.length, 1);
+    assert.equal(basket[0].id, recipe.id);
+    assert.deepEqual(basket[0].ingredients, recipe.ingredients);
     assert.deepEqual(recipe.groups.map(({ id }) => id), ['legumes', 'sauce']);
     assert.deepEqual(recipe.ingredients.map(({ id, quantity, groupId }) => [id, quantity, groupId]), [
       ['i-1', '200', 'legumes'],

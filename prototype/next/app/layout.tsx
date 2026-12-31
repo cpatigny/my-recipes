@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { usesNeonCatalog } from '../server/catalog-mode';
 import './styles.css';
 
 export const metadata: Metadata = {
@@ -18,7 +19,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/" className="brand">
               MyRecipes
             </Link>
-            <Link href="/admin" className="demo-label">Administration</Link>
+            <nav className="header-links" aria-label="Carnet">
+              {usesNeonCatalog() && <Link href="/courses">Liste de courses</Link>}
+              <Link href="/admin">Administration</Link>
+            </nav>
           </div>
         </header>
         <main className="content">{children}</main>

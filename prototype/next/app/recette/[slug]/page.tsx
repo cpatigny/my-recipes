@@ -4,10 +4,12 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { categoryHref } from '../../../catalog/browse';
 import { requireAdmin } from '../../../server/admin-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
-import { catalogPhoto, formatIngredient, RecipeImage, RecipeMeta } from '../../recipe-presentation';
+import { RecipeIngredients } from '../../recipe-ingredients';
+import { catalogPhoto, RecipeImage, RecipeMeta } from '../../recipe-presentation';
 import { recipes } from '../../recipes';
 
 type Props = PageProps<'/recette/[slug]'>;
@@ -25,11 +27,12 @@ async function loadRecipe(slug: string) {
     if (!recipe) notFound();
 
     return {
+      privateRecipe: null,
+      categorySlug: null,
       title: recipe.title,
       meta: [`${recipe.minutes} min`, `${recipe.servings} personnes`],
       photo: { src: recipe.image, alt: recipe.imageAlt },
       ingredients: recipe.ingredients.map(text => ({ id: text, text })),
-      groups: [],
       steps: recipe.steps.map(content => ({ id: content, content })),
     };
   }
@@ -38,12 +41,15 @@ async function loadRecipe(slug: string) {
   const recipe = await createNeonRecipeRepository().findBySlug(slug);
   if (!recipe) notFound();
 
-  const ingredients = recipe.ingredients.map(ingredient => ({
-    id: ingredient.id,
-    groupId: ingredient.groupId,
-    text: formatIngredient(ingredient),
-  }));
   return {
+    privateRecipe: {
+      id: recipe.id,
+      servings: recipe.servings,
+      servingsUnit: recipe.servingsUnit,
+      ingredients: recipe.ingredients,
+      groups: recipe.groups,
+    },
+    categorySlug: recipe.categorySlug,
     title: recipe.title,
     meta: [
       recipe.categoryName,
@@ -51,12 +57,7 @@ async function loadRecipe(slug: string) {
       `${recipe.servings} ${recipe.servingsUnit}`.trim(),
     ],
     photo: recipe.photoKey ? catalogPhoto(recipe.slug) : null,
-    ingredients: ingredients.filter(ingredient => ingredient.groupId === null),
-    groups: recipe.groups.map(group => ({
-      id: group.id,
-      name: group.name,
-      ingredients: ingredients.filter(ingredient => ingredient.groupId === group.id),
-    })),
+    ingredients: [],
     steps: recipe.steps,
   };
 }
@@ -70,15 +71,17 @@ function IngredientList({ ingredients }: { ingredients: { id: string; text: stri
   );
 }
 
-export default async function RecipePage({ params }: Props) {
+export default async function RecipePage({ params, searchParams }: Props) {
   await connection();
   const { slug } = await params;
   const recipe = await loadRecipe(slug);
+  const { categorie } = await searchParams;
+  const fromCategory = recipe.categorySlug && categorie === recipe.categorySlug ? recipe.categorySlug : null;
 
   return (
     <article>
-      <Link href="/" className="back-link">
-        <span aria-hidden="true">←</span> Toutes les recettes
+      <Link href={fromCategory ? categoryHref(fromCategory) : '/'} className="back-link">
+        <span aria-hidden="true">←</span> {fromCategory ? 'Retour à la catégorie' : 'Toutes les recettes'}
       </Link>
       {usesNeonCatalog() && (
         <p><Link href={`/modifier/${encodeURIComponent(slug)}`} className="recipe-link">Modifier la recette</Link></p>
@@ -87,16 +90,12 @@ export default async function RecipePage({ params }: Props) {
       <RecipeMeta values={recipe.meta} />
       {recipe.photo && <RecipeImage photo={recipe.photo} detail />}
       <div className="recipe-details">
-        <section>
-          <h2>Ingrédients</h2>
-          <IngredientList ingredients={recipe.ingredients} />
-          {recipe.groups.map(group => (
-            <div key={group.id}>
-              <h3>{group.name}</h3>
-              <IngredientList ingredients={group.ingredients} />
-            </div>
-          ))}
-        </section>
+        {recipe.privateRecipe
+          ? <RecipeIngredients key={recipe.privateRecipe.id} recipe={recipe.privateRecipe} groups={recipe.privateRecipe.groups} />
+          : <section>
+              <h2>Ingrédients</h2>
+              <IngredientList ingredients={recipe.ingredients} />
+            </section>}
         <section>
           <h2>Préparation</h2>
           <ol>
