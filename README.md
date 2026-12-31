@@ -17,7 +17,9 @@ Cette commande démarre les trois émulateurs du projet fictif `demo-my-recipes`
 
 Pour te connecter à l’administration locale, utilise `admin@example.com` avec le mot de passe `password`. Ce compte est fourni pour les émulateurs.
 
-`npm run test:firebase` lance les tests existants sur une instance locale neuve. Arrête d’abord la session de développement si elle occupe les ports des émulateurs.
+`npm run test:unit` lance les tests unitaires et de composants sans démarrer Firebase. `npm run test:firebase` lance aussi les tests d’intégration sur une instance locale neuve. Arrête d’abord la session de développement si elle occupe les ports des émulateurs.
+
+Pour les parcours navigateur, installe Chromium avec `npx playwright install chromium`, puis lance `npm run test:e2e`. La commande démarre ses propres émulateurs et un serveur Vite local. GitHub Actions exécute le lint, le build et les deux suites sur les pull requests et sur les branches `main` et `modernisation`. Le workflow utilise Firebase CLI 16.0.1 avec Java 25.
 
 Pour démarrer les services dans deux terminaux, lance cette commande dans le premier.
 

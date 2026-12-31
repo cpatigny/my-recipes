@@ -60,6 +60,7 @@ export const Servings = ({
       )}
     >
       <button
+        aria-label='Diminuer le nombre de portions'
         onClick={decrementNumberOfServings}
         data-disabled={numberOfServings <= 1}
         className={cx(button({ circle: true }), css({ bg: 'orange.400' }))}
@@ -71,6 +72,7 @@ export const Servings = ({
         <b>{recipe.servingsUnit}</b>
       </p>
       <button
+        aria-label='Augmenter le nombre de portions'
         onClick={incrementNumberOfServings}
         className={cx(button({ circle: true }), css({ bg: 'orange.400' }))}
       >

@@ -20,7 +20,7 @@
       "servingsUnit": "personnes",
       "createdAt": 1735689600000,
       "ingredients": {
-        "tomatoes": {
+        "salad-tomatoes": {
           "detailsId": "demo-tomato",
           "position": 0,
           "quantity": 3,
@@ -56,7 +56,7 @@
           "additionalInfo": false,
           "preposition": false
         },
-        "tomatoes": {
+        "pasta-tomatoes": {
           "detailsId": "demo-tomato",
           "position": 1,
           "quantity": 4,

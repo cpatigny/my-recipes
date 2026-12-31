@@ -12,6 +12,7 @@ export const ShoppingListBtn = ({
 }: ShoppingListBtnProps) => {
   return (
     <Button
+      aria-label='Ouvrir la liste de courses'
       onClick={() => setShowShoppingList(true)}
       circle={true}
       className={css({

@@ -16,8 +16,8 @@
 
     /* Linting */
     "strict": true,
-    "noUncheckedIndexedAccess": true,
+    "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "styled-system"],
+  "include": ["src", "styled-system", "playwright.config.ts", "tests"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

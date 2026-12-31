@@ -229,7 +229,11 @@ export const getIngredientList = (recipes: ShoppingListRecipeWithId[]) => {
         if (!servingRatio) return;
         quantity = ingredient.quantity * servingRatio;
       }
-      recipeIngredients.push({ ...ingredient, quantity, id: key });
+      recipeIngredients.push({
+        ...ingredient,
+        quantity,
+        id: `${recipe.id}/${key}`,
+      });
     });
     allIngredients.push(...recipeIngredients);
   });

@@ -3,12 +3,13 @@ import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import { connectDatabaseEmulator, getDatabase } from 'firebase/database';
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import { emulators } from '../firebase.emulators.json';
-import demoConfig from '../firebase/demo.json';
+import demo from '../firebase/demo.json';
 
 const productionConfig = __FIREBASE_PRODUCTION_CONFIG__;
+const { databaseNamespace, ...demoConfig } = demo;
 const firebaseConfig = productionConfig ?? {
   ...demoConfig,
-  databaseURL: `http://${emulators.database.host}:${emulators.database.port}?ns=${demoConfig.projectId}`,
+  databaseURL: `http://${emulators.database.host}:${emulators.database.port}?ns=${databaseNamespace}`,
 };
 
 initializeApp(firebaseConfig);

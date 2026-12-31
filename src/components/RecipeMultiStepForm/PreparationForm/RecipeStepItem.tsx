@@ -27,13 +27,15 @@ export const RecipeStepItem = ({
 }: RecipeStepItemProps) => {
   const {
     setNodeRef,
+    setActivatorNodeRef,
     listeners,
     transform,
     transition,
     attributes,
     isDragging,
   } = useSortable({
-    id,
+    id: isOverlayDragging ? `${id}-overlay` : id,
+    disabled: isOverlayDragging,
   });
 
   const styles: React.CSSProperties = {
@@ -47,7 +49,7 @@ export const RecipeStepItem = ({
     <li
       ref={setNodeRef}
       style={styles}
-      {...attributes}
+      aria-hidden={isOverlayDragging || undefined}
       className={flex({
         align: 'center',
         justify: 'space-between',
@@ -62,18 +64,24 @@ export const RecipeStepItem = ({
         },
       })}
     >
-      <p
+      <button
+        ref={setActivatorNodeRef}
+        type='button'
+        disabled={isOverlayDragging}
+        {...attributes}
         {...listeners}
+        aria-label={`Déplacer l’étape : ${recipeStep.content}`}
         style={{ cursor: isOverlayDragging ? 'grabbing' : 'grab' }}
         className={css({
           fontSize: '1rem',
           color: 'black',
+          textAlign: 'left',
           p: '0.55rem 0 0.55rem 1.1rem',
           w: '100%',
         })}
       >
         {recipeStep.content}
-      </p>
+      </button>
 
       <div className={center({ gap: '0 0.4rem', px: '1.1rem' })}>
         <Button

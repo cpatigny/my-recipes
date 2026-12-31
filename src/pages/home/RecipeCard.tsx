@@ -108,6 +108,7 @@ export const RecipeCard = ({
         />
         {noImage && (
           <Icon
+            aria-hidden='true'
             name='image'
             className={css({
               color: 'rgb(223, 223, 223)',
