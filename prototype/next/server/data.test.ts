@@ -9,8 +9,9 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
   const db = new PGlite();
   try {
     await db.exec(await readFile(new URL('../db/001-recipes.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../db/002-recipe-editor.sql', import.meta.url), 'utf8'));
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
-    const repository = createRecipeRepository(async <Row>(statement: string, parameters?: string[]) => {
+    const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
       return (await db.query<Row>(statement, parameters)).rows;
     });
 

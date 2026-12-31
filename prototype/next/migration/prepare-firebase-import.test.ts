@@ -49,10 +49,11 @@ test('prepares and restores records with unchanged IDs, order, text and photos',
     const db = new PGlite();
     try {
       await db.exec(await readFile(new URL('../db/001-recipes.sql', import.meta.url), 'utf8'));
+      await db.exec(await readFile(new URL('../db/002-recipe-editor.sql', import.meta.url), 'utf8'));
       const sql = await readFile(join(directory, 'import.sql'), 'utf8');
       assert.doesNotMatch(sql, /legacy-user/);
       await db.exec(sql);
-      const repository = createRecipeRepository(async <Row>(statement: string, parameters?: string[]) => {
+      const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
         return (await db.query<Row>(statement, parameters)).rows;
       });
       assert.deepEqual((await repository.list()).map(recipe => recipe.id), [
