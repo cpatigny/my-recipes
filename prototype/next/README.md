@@ -8,6 +8,21 @@ Depuis `prototype/next` avec Node 24.
 
 ```sh
 npm ci
+npm run essai
+```
+
+Ouvre [le carnet d’essai](http://127.0.0.1:15371/connexion). Connecte-toi avec `admin@example.test` ou `lecteur@example.test` et le mot de passe fictif `recettes-locales`. Tu peux essayer l’ajout, la modification et la suppression d’une recette avec photo côté admin, puis la consultation et la liste de courses côté lecteur. Les recettes et photos d’essai sont réinitialisées au redémarrage. La liste de courses reste stockée dans ton navigateur.
+
+La commande lance une base PostgreSQL en mémoire et simule les services Auth et stockage sur la machine. Elle charge exclusivement les données fictives du dépôt. Les parcours navigateur tournent contre un essai séparé.
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+Pour ouvrir la démo publique de l’interface et lancer les vérifications rapides.
+
+```sh
 npm run dev
 npm run lint
 npm test
@@ -88,6 +103,8 @@ Utilise un nouvel environnement vide pour rejouer l’import depuis une autre sa
 
 ## Déployer sur Netlify en test
 
-Crée un site Netlify distinct pour cette démo et sélectionne la branche du prototype. Renseigne `prototype/next` comme **Base directory** pour utiliser le `netlify.toml` du prototype. Le fichier fixe Node 24, la commande `npm run build` et le dossier `.next`. L’adaptateur Netlify prend en charge le routage et `next/image`. [Configuration Netlify pour un dépôt avec plusieurs projets](https://docs.netlify.com/build/configure-builds/monorepos/#how-netlify-finds-your-configuration-files)
+Crée un site Netlify distinct et sélectionne `migration-next-neon` comme branche de déploiement. Renseigne `prototype/next` comme **Base directory** pour utiliser le `netlify.toml` du prototype. Le fichier fixe Node 24, la commande `npm run build` et le dossier `.next`. L’adaptateur Netlify prend en charge le routage et `next/image`. [Configuration Netlify pour un dépôt avec plusieurs projets](https://docs.netlify.com/build/configure-builds/monorepos/#how-netlify-finds-your-configuration-files)
 
-Vérifie la liste, l’accès direct à une fiche, la réponse 404 sur un slug inconnu et le chargement de la photo sur mobile. Le site familial continue d’utiliser la configuration Netlify à la racine du dépôt.
+Pour valider la connexion réelle, configure le projet Neon de test, son bucket privé et ses comptes. Place les variables décrites plus haut dans le contexte du site Netlify de test, puis enregistre son origine HTTPS exacte dans Neon Auth. Applique les deux migrations SQL sur la base de test et charge le jeu fictif ou prépare un import de répétition selon les commandes ci-dessus. Vérifie la liste, l’accès direct à une fiche, la réponse 404, l’envoi et le remplacement d’une photo, et la séparation des accès admin et lecteur. Le site familial continue d’utiliser la configuration Netlify à la racine du dépôt.
+
+Une fois l’essai accepté, réserve un créneau pour suspendre temporairement les changements de recettes, récupérer une copie finale de Firebase, préparer l’import puis vérifier les décomptes et les fichiers sur la cible. Prévois la bascule du site familial et conserve l’ancien déploiement ainsi que la sauvegarde Firebase pour pouvoir revenir en arrière. Un panier de courses existant reste accessible lorsque le navigateur retrouve le même domaine.

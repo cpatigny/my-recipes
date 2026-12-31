@@ -14,10 +14,10 @@ export interface RecipeSummary {
   servings: string;
   servingsUnit: string;
   photoKey: string | null;
+  revision: number;
 }
 
 export interface RecipeDetail extends RecipeSummary {
-  revision: number;
   groups: { id: string; name: string; position: number }[];
   ingredients: {
     id: string;
@@ -41,7 +41,7 @@ const summaryColumns = `
   r.id, r.slug, r.title, r.category_id AS "categoryId",
   c.name AS "categoryName", c.slug AS "categorySlug",
   r.cook_time_minutes AS "cookTimeMinutes", r.servings,
-  r.servings_unit AS "servingsUnit", r.photo_key AS "photoKey"
+  r.servings_unit AS "servingsUnit", r.photo_key AS "photoKey", r.revision
 `;
 
 const ingredientsColumn = `
@@ -134,7 +134,7 @@ export function createRecipeRepository(query: Query) {
     `),
     async findBySlug(slug: string): Promise<RecipeDetail | null> {
       const [recipe] = await query<RecipeDetail>(`
-        SELECT ${summaryColumns}, r.revision,
+        SELECT ${summaryColumns},
           COALESCE((
             SELECT jsonb_agg(
               jsonb_build_object('id', g.id, 'name', g.name, 'position', g.position)

@@ -10,8 +10,8 @@ export function recipeHref(slug: string) {
   return `/recette/${encodeURIComponent(slug)}`;
 }
 
-export function catalogPhoto(slug: string): RecipePhoto {
-  return { src: `${recipeHref(slug)}/photo`, alt: '', private: true };
+export function catalogPhoto(slug: string, revision: number): RecipePhoto {
+  return { src: `${recipeHref(slug)}/photo?v=${revision}`, alt: '', private: true };
 }
 
 export function RecipeImage({ photo, detail = false }: { photo: RecipePhoto; detail?: boolean }) {

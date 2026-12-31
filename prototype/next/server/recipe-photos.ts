@@ -18,7 +18,9 @@ function photoStorage(
   }
 
   const endpoint = new URL(AWS_ENDPOINT_URL_S3);
-  if (endpoint.protocol !== 'https:' || endpoint.pathname !== '/' ||
+  const localPreview = process.env.NODE_ENV === 'development' && env.MYRECIPES_LOCAL_PREVIEW === '1' &&
+    endpoint.protocol === 'http:' && endpoint.hostname === '127.0.0.1';
+  if ((endpoint.protocol !== 'https:' && !localPreview) || endpoint.pathname !== '/' ||
       endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
     throw new Error('Neon photo storage requires an HTTPS endpoint origin');
   }

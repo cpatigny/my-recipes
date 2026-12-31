@@ -60,7 +60,7 @@ async function loadRecipe(slug: string) {
       recipe.cookTimeMinutes === null ? null : `${recipe.cookTimeMinutes} min`,
       `${recipe.servings} ${recipe.servingsUnit}`.trim(),
     ],
-    photo: recipe.photoKey ? catalogPhoto(recipe.slug) : null,
+    photo: recipe.photoKey ? catalogPhoto(recipe.slug, recipe.revision) : null,
     ingredients: [],
     steps: recipe.steps,
   };

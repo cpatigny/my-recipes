@@ -31,7 +31,7 @@ export async function Catalog({ categorySlug = null }: { categorySlug?: string |
         recipe.cookTimeMinutes === null ? null : `${recipe.cookTimeMinutes} min`,
         `${recipe.servings} ${recipe.servingsUnit}`.trim(),
       ],
-      photo: recipe.photoKey ? catalogPhoto(recipe.slug) : null,
+      photo: recipe.photoKey ? catalogPhoto(recipe.slug, recipe.revision) : null,
     }));
   } else {
     cards = recipes.map(recipe => ({

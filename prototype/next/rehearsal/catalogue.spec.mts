@@ -1,0 +1,93 @@
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
+import { accounts, previewPassword } from './accounts.mjs';
+
+async function submitLogin(page: Page, email: string) {
+  await page.goto('/login');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe').fill(previewPassword);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+}
+
+test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la fiche', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const title = `Recette essai ${suffix}`;
+  const slug = `recette-essai-${suffix}`;
+  const original = await readFile(new URL('../public/images/carottes-roties.webp', import.meta.url));
+  const photo = await sharp(original).resize({ width: 92 }).png().toBuffer();
+  const replacement = await sharp(original).resize({ width: 142 }).png().toBuffer();
+  const [admin] = accounts;
+  await submitLogin(page, admin.email);
+  await expect(page).toHaveURL('/admin');
+  await page.getByRole('link', { name: 'Ajouter une recette' }).click();
+  await expect(page).toHaveURL('/ajouter');
+  await page.getByLabel('Titre').fill(title);
+  const photoInput = page.getByLabel('Photo (1 Mo maximum)');
+  await photoInput.setInputFiles({ name: 'photo-fictive.png', mimeType: 'image/png', buffer: photo });
+  const next = page.getByRole('button', { name: 'Suivant' });
+  await next.click();
+  await page.getByLabel('Nombre de portions').fill('2');
+  await page.getByLabel('Unité des portions').fill('personnes');
+  await page.getByRole('button', { name: 'Ajouter un ingrédient' }).click();
+  await page.getByLabel('Nom de l’ingrédient').selectOption({ label: 'carotte' });
+  await page.getByLabel('Quantité').fill('3');
+  await next.click();
+  await page.getByRole('button', { name: 'Ajouter une étape' }).click();
+  await page.getByLabel('Instructions').fill('Couper les **carottes**.');
+  await next.click();
+  await expect(page.getByRole('img', { name: 'Aperçu de la photo' })).toHaveJSProperty('naturalWidth', 92);
+  await page.getByRole('button', { name: 'Enregistrer la recette' }).click();
+  await expect(page).toHaveURL(`/recette/${slug}`);
+  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 92);
+  await expect(page.locator('strong')).toHaveText('carottes');
+
+  await page.getByRole('link', { name: 'Modifier la recette' }).click();
+  await expect(page.getByLabel('Titre')).toHaveValue(title);
+  await photoInput.setInputFiles({ name: 'remplacement-fictif.png', mimeType: 'image/png', buffer: replacement });
+  await next.click();
+  await next.click();
+  await next.click();
+  await page.getByRole('button', { name: 'Enregistrer la recette' }).click();
+  await expect(page).toHaveURL(`/recette/${slug}`);
+  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 142);
+
+  await page.getByRole('button', { name: 'Supprimer la recette' }).click();
+  await page.getByRole('button', { name: 'Confirmer la suppression' }).click();
+  await expect(page).toHaveURL('/');
+  expect((await page.request.get(`/recette/${slug}`)).status()).toBe(404);
+  expect((await page.request.get(`/recette/${slug}/photo`)).status()).toBe(404);
+});
+
+test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’administration', async ({ page }) => {
+  const [, reader, outsider] = accounts;
+  await submitLogin(page, reader.email);
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('link', { name: 'Ajouter une recette' })).toHaveCount(0);
+  await page.getByLabel('Chercher une recette').fill('carottes');
+  await expect(page.getByRole('link', { name: 'Voir la recette Bouillon minute' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Voir la recette Carottes rôties au tahini' }).click();
+  await expect(page.locator('article img')).toHaveJSProperty('complete', true);
+  await expect.poll(() => page.locator('article img').evaluate(image => (image as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.setItem('shopping-list', '[{"id":"demo-carottes","servingsNb":null}]'));
+  await page.goto('/courses');
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Carottes rôties au tahini' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ingrédients', exact: true }).click();
+  await expect(page.getByText('200 g de carottes en bâtonnets')).toBeVisible();
+
+  for (const route of ['/admin', '/ajouter', '/modifier/carottes-roties-au-tahini', '/unit%C3%A9s']) {
+    await page.goto(route);
+    await expect(page).toHaveURL('/compte');
+    await expect(page.getByText('Lecture seule')).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL('/connexion');
+  expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(401);
+  await submitLogin(page, outsider.email);
+  await expect(page.getByText('Connexion impossible avec ces identifiants.', { exact: true })).toBeVisible();
+});
