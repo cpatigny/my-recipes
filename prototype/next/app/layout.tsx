@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const privateCatalog = usesNeonCatalog();
   return (
     <html lang="fr">
       <body>
@@ -20,8 +21,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               MyRecipes
             </Link>
             <nav className="header-links" aria-label="Carnet">
-              {usesNeonCatalog() && <Link href="/courses">Liste de courses</Link>}
-              <Link href="/admin">Administration</Link>
+              {privateCatalog && <Link href="/courses">Liste de courses</Link>}
+              {privateCatalog ? <Link href="/compte">Mon compte</Link> : <Link href="/admin">Administration</Link>}
             </nav>
           </div>
         </header>

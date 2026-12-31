@@ -30,7 +30,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/demo.sql
 
 Le dépôt de recettes côté serveur utilise `DATABASE_URL`. Le stockage utilise `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
 
-Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste et les fiches lisent la base après vérification de la session administrateur. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
+Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste et les fiches lisent la base après vérification de la session du compte admin ou d’un compte invité. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
 
 Les photos du carnet privé sont servies par `/recette/:slug/photo`. Cette route vérifie la session, retrouve la clé enregistrée dans la recette, puis redirige vers un lien valable deux minutes. Le navigateur charge la photo directement, avec l’optimisation et la mise en cache partagée de Next.js désactivées pour cette route. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files), [Images authentifiées dans Next.js](https://nextjs.org/docs/app/api-reference/components/image#src)
 
@@ -40,7 +40,7 @@ La liste de courses conserve la clé `shopping-list` et les identifiants de rece
 
 L’administration permet de créer, modifier et supprimer les entrées du catalogue. Retirer une catégorie laisse ses recettes sans catégorie. Avant de retirer un ingrédient ou une unité déjà utilisés, modifie les recettes concernées. La suppression d’une recette retire sa fiche et l’accès à sa photo depuis le carnet. L’objet privé reste dans le bucket.
 
-## Connexion administrateur
+## Connexion et comptes invités
 
 Sur l’environnement Neon de test, active Managed Better Auth et la connexion par e-mail et mot de passe. Désactive l’inscription publique dans les paramètres Neon et crée le compte directement via le point d’accès de gestion `POST /projects/{project_id}/branches/{branch_id}/auth/users`. Récupère l’identifiant du compte créé. [Configuration et gestion des comptes Neon](https://neon.com/docs/auth/guides/manage-auth-api)
 
@@ -53,8 +53,11 @@ Définis ces variables côté serveur dans `.env.local` pour le développement o
 | `NEON_AUTH_BASE_URL` | URL Auth de la branche Neon |
 | `NEON_AUTH_COOKIE_SECRET` | Secret aléatoire propre à cet environnement, à générer avec `openssl rand -base64 32` |
 | `NEON_ADMIN_USER_ID` | Identifiant du compte créé sur cette branche |
+| `NEON_READER_USER_IDS` | Identifiants des comptes invités séparés par des virgules. Laisse la variable vide pour limiter l’accès à l’administrateur. |
 
-Teste la connexion par `/connexion`, l’accès direct à `/admin` avant et après connexion, puis la déconnexion. Les actions Next.js appellent le SDK côté serveur. Les écrans d’administration vérifient l’identifiant issu de la session Neon. Tout futur accès aux recettes privées et toute action de modification devront faire cette vérification avant d’appeler le dépôt ou le stockage. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
+Crée les comptes de la famille sur la même branche Neon et ajoute leurs identifiants à `NEON_READER_USER_IDS`. Ils peuvent ouvrir les recettes et les photos et utiliser leur liste de courses. L’ajout, la modification, la suppression et la gestion du catalogue restent réservés au compte dont l’identifiant correspond à `NEON_ADMIN_USER_ID`. Pour retirer un accès, enlève l’identifiant de la variable de l’environnement concerné et redéploie.
+
+Teste la connexion par `/connexion` avec chaque rôle, l’accès direct à `/admin` et la déconnexion depuis `/compte`. Les pages, les actions serveur et la route qui signe les photos vérifient la session à chaque accès. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
 
 ## Préparation de l’import Firebase
 

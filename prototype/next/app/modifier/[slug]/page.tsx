@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { requireAdmin } from '../../../server/admin-auth';
+import { requireAdmin } from '../../../server/catalog-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { saveRecipe } from '../../ajouter/actions';

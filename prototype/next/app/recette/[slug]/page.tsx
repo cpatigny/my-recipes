@@ -5,7 +5,7 @@ import { connection } from 'next/server';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { categoryHref } from '../../../catalog/browse';
-import { requireAdmin } from '../../../server/admin-auth';
+import { requireCatalogUser } from '../../../server/catalog-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { RecipeIngredients } from '../../recipe-ingredients';
@@ -29,6 +29,7 @@ async function loadRecipe(slug: string) {
 
     return {
       privateRecipe: null,
+      canEdit: false,
       categorySlug: null,
       title: recipe.title,
       meta: [`${recipe.minutes} min`, `${recipe.servings} personnes`],
@@ -38,7 +39,7 @@ async function loadRecipe(slug: string) {
     };
   }
 
-  await requireAdmin();
+  const user = await requireCatalogUser();
   const recipe = await createNeonRecipeRepository().findBySlug(slug);
   if (!recipe) notFound();
 
@@ -51,6 +52,7 @@ async function loadRecipe(slug: string) {
       ingredients: recipe.ingredients,
       groups: recipe.groups,
     },
+    canEdit: user.role === 'admin',
     categorySlug: recipe.categorySlug,
     title: recipe.title,
     meta: [
@@ -85,10 +87,10 @@ export default async function RecipePage({ params, searchParams }: Props) {
       <Link href={fromCategory ? categoryHref(fromCategory) : '/'} className="back-link">
         <span aria-hidden="true">←</span> {fromCategory ? 'Retour à la catégorie' : 'Toutes les recettes'}
       </Link>
-      {usesNeonCatalog() && (
+      {recipe.canEdit && (
         <p><Link href={`/modifier/${encodeURIComponent(slug)}`} className="recipe-link">Modifier la recette</Link></p>
       )}
-      {recipe.privateRecipe && <DeleteRecipeForm id={recipe.privateRecipe.id}
+      {recipe.canEdit && recipe.privateRecipe && <DeleteRecipeForm id={recipe.privateRecipe.id}
         revision={recipe.privateRecipe.revision} title={recipe.title} />}
       <h1 className="recipe-title">{recipe.title}</h1>
       <RecipeMeta values={recipe.meta} />

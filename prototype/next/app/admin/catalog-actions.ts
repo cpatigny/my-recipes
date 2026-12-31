@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { notFound } from 'next/navigation';
 import { catalogFields, entryIdSchema, kindSchema, readCatalogFields, type CatalogKind } from '../../catalog/admin-catalog';
-import { requireAdmin } from '../../server/admin-auth';
+import { requireAdmin } from '../../server/catalog-auth';
 import { createNeonCatalogAdminRepository } from '../../server/catalog-admin-repository';
 import { usesNeonCatalog } from '../../server/catalog-mode';
 

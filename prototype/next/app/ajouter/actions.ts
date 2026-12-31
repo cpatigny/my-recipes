@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { draftSchema, editRecipeSchema } from '../../editor/recipe-draft';
-import { requireAdmin } from '../../server/admin-auth';
+import { requireAdmin } from '../../server/catalog-auth';
 import { usesNeonCatalog } from '../../server/catalog-mode';
 import { encodeRecipePhoto, uploadRecipePhoto } from '../../server/recipe-photos';
 import { createNeonRecipeRepository } from '../../server/recipe-repository';
