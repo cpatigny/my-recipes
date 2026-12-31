@@ -1,35 +1,42 @@
-# MyRecipes
+﻿# MyRecipes
 
-MyRecipes is a list of recipes that I know how to cook and that I like.
+MyRecipes est un carnet de recettes React qui utilise Firebase Auth, Realtime Database et Storage.
 
-## Use Firebase Emulator
+## Démarrer en local
 
-To run MyRecipes on your local machine using Firebase Emulator, you'll need to configure the Firebase Emulator.
+Installe Node.js 24, le CLI Firebase et le JDK requis par ta version du CLI. Sur cette machine, le CLI 12.3.0 est disponible avec Java 20.
 
-1. Install the CLI
+Sous Windows, place le dossier `bin` du JDK avant le raccourci Oracle `javapath` dans le `PATH`. Si le raccourci lance Java à la place du CLI, l’émulateur Database peut conserver le port 19000 après l’arrêt.
 
-```shell
-npm install -g firebase-tools
+```sh
+npm ci
+npm run dev:firebase
 ```
 
-2. Login to firebase using the console
+Cette commande démarre les trois émulateurs du projet fictif `demo-my-recipes`, crée le compte local et ajoute deux recettes de démonstration. Ouvre l’adresse affichée par Vite, généralement `http://localhost:5173`. L’interface des émulateurs est accessible à `http://127.0.0.1:19401`. Les données sont temporaires et recréées à chaque démarrage.
 
-```shell
-firebase login
+Pour te connecter à l’administration locale, utilise `admin@example.com` avec le mot de passe `password`. Ce compte est fourni pour les émulateurs.
+
+`npm run test:firebase` lance les tests existants sur une instance locale neuve. Arrête d’abord la session de développement si elle occupe les ports des émulateurs.
+
+Pour démarrer les services dans deux terminaux, lance cette commande dans le premier.
+
+```sh
+firebase emulators:start --config firebase.emulators.json --project demo-my-recipes --only auth,database,storage
 ```
 
-3. Initialize firebase in the project
+Dans le second, exécute `npm run firebase:seed`, puis `npm run dev`. Ces commandes fonctionnent sans connexion à un compte Firebase. `npm run build` et `npm run preview` utilisent également les émulateurs en local.
 
-```shell
-# run this at the root of the project
-firebase init
-```
+## Déploiement Netlify
 
-4. Select Emulators, Storage and Realtime Database options
-5. Select the options you want
-6. Update `firebase.ts` file with correct ports if needed
-7. Start the emulators
+Renseigne les valeurs du SDK Web de l’application Firebase dans les variables Netlify suivantes, avec une portée limitée au **contexte Production** et disponibles pendant le build.
 
-```shell
-firebase emulators:start
-```
+- `FIREBASE_WEB_API_KEY`
+- `FIREBASE_WEB_AUTH_DOMAIN`
+- `FIREBASE_WEB_DATABASE_URL`
+- `FIREBASE_WEB_PROJECT_ID`
+- `FIREBASE_WEB_STORAGE_BUCKET`
+- `FIREBASE_WEB_MESSAGING_SENDER_ID`
+- `FIREBASE_WEB_APP_ID`
+
+Le build s’arrête si une valeur de production manque ou si Netlify demande une preview ou un build de branche. Les règles présentes sous `firebase/` servent aux émulateurs. Netlify publie uniquement les fichiers du frontend dans `dist`.

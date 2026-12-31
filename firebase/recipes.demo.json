@@ -1,0 +1,77 @@
+{
+  "categories": {
+    "demo-main": { "name": "Plats", "slug": "plats" }
+  },
+  "ingredients": {
+    "demo-tomato": { "name": "tomate", "plural": "tomates" },
+    "demo-pasta": { "name": "pâte", "plural": "pâtes" }
+  },
+  "units": {
+    "demo-gram": { "singular": "gramme", "plural": "grammes", "symbol": "g" }
+  },
+  "recipes": {
+    "demo-tomato-salad": {
+      "title": "Salade de tomates",
+      "slug": "salade-de-tomates",
+      "categoryId": "demo-main",
+      "imageName": false,
+      "cookTimeInMins": 10,
+      "nbServings": "2",
+      "servingsUnit": "personnes",
+      "createdAt": 1735689600000,
+      "ingredients": {
+        "tomatoes": {
+          "detailsId": "demo-tomato",
+          "position": 0,
+          "quantity": 3,
+          "unitId": false,
+          "groupId": false,
+          "additionalInfo": false,
+          "preposition": false
+        }
+      },
+      "steps": {
+        "cut": {
+          "position": 0,
+          "content": "Couper les tomates et assaisonner."
+        }
+      }
+    },
+    "demo-tomato-pasta": {
+      "title": "Pâtes à la tomate",
+      "slug": "pates-a-la-tomate",
+      "categoryId": "demo-main",
+      "imageName": false,
+      "cookTimeInMins": 20,
+      "nbServings": "2",
+      "servingsUnit": "personnes",
+      "createdAt": 1735689600001,
+      "ingredients": {
+        "pasta": {
+          "detailsId": "demo-pasta",
+          "position": 0,
+          "quantity": 200,
+          "unitId": "demo-gram",
+          "groupId": false,
+          "additionalInfo": false,
+          "preposition": false
+        },
+        "tomatoes": {
+          "detailsId": "demo-tomato",
+          "position": 1,
+          "quantity": 4,
+          "unitId": false,
+          "groupId": false,
+          "additionalInfo": false,
+          "preposition": false
+        }
+      },
+      "steps": {
+        "cook": {
+          "position": 0,
+          "content": "Cuire les pâtes et ajouter les tomates."
+        }
+      }
+    }
+  }
+}

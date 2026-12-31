@@ -6,8 +6,7 @@ import {
   uploadBytes,
 } from 'firebase/storage';
 import {
-  STORAGE_BUCKET_NAME,
-  STORAGE_EMULATOR_PORT,
+  STORAGE_MEDIA_BASE_URL,
   STORAGE_RECIPE_IMAGES_FOLDER,
 } from '../firebase';
 
@@ -43,16 +42,8 @@ export const generateKey = (path: string) => {
 };
 
 export const getRecipeImgUrl = (imageName: string) => {
-  let storageUrl = '';
-
-  if (window.location.hostname === 'localhost') {
-    storageUrl = `http://localhost:${STORAGE_EMULATOR_PORT}/v0/b/${STORAGE_BUCKET_NAME}/o`;
-  } else {
-    storageUrl = `https://firebasestorage.googleapis.com/v0/b/${STORAGE_BUCKET_NAME}/o`;
-  }
-
-  const imgPath = STORAGE_RECIPE_IMAGES_FOLDER
-    ? `${STORAGE_RECIPE_IMAGES_FOLDER}%2F${imageName}`
-    : imageName;
-  return `${storageUrl}/${imgPath}?alt=media`;
+  const imgPath = encodeURIComponent(
+    `${STORAGE_RECIPE_IMAGES_FOLDER}/${imageName}`,
+  );
+  return `${STORAGE_MEDIA_BASE_URL}/${imgPath}?alt=media`;
 };

@@ -30,10 +30,12 @@ dist-ssr
 database-debug.log
 firebase-debug.log
 ui-debug.log
-.firebaserc
-firebase.json
-database.rules.json
-storage.rules
+/.env
+/.env.*
+/.firebase/
+/firebase.json
+/database.rules.json
+/storage.rules
 
 # Panda
 styled-system

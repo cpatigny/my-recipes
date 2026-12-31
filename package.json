@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:firebase": "firebase emulators:exec --config firebase.emulators.json --project demo-my-recipes --only auth,database,storage \"npm run dev:seeded\"",
+    "dev:seeded": "npm run firebase:seed && npm run dev",
+    "firebase:seed": "node firebase/seed.mjs",
     "build": "tsc && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "prepare": "husky && panda codegen",
     "test": "vitest",
+    "test:firebase": "firebase emulators:exec --config firebase.emulators.json --project demo-my-recipes --only auth,database,storage \"npm run firebase:seed && npm run test -- --run\"",
     "coverage": "vitest run --coverage",
     "format": "prettier --write \"src/**/*.{ts,tsx}\""
   },
