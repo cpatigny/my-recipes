@@ -3,8 +3,10 @@ import { createNeonAuth } from '@neon/auth/next/server';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { selectCatalogAdmin } from './catalog-access.ts';
+import { isDemoBuild } from './catalog-mode.ts';
 
 export function getCatalogAuth() {
+  if (isDemoBuild()) return null;
   const { NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET, NEON_ADMIN_USER_ID } = process.env;
   const url = URL.parse(NEON_AUTH_BASE_URL ?? '');
   const adminId = NEON_ADMIN_USER_ID?.trim();

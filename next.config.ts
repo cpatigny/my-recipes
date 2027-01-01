@@ -1,6 +1,10 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
+  // Netlify exposes CONTEXT at build time. Inline only the isolation flag.
+  env: {
+    MYRECIPES_DEMO_BUILD: process.env.NETLIFY === 'true' && process.env.CONTEXT !== 'production' ? '1' : '0',
+  },
   distDir: process.env.MYRECIPES_PLAYWRIGHT === '1' ? '.next-playwright' : '.next',
   agentRules: false,
   experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '2mb' } },

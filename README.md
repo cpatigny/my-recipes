@@ -117,7 +117,7 @@ Utilise un nouvel environnement vide pour rejouer l’import depuis une autre sa
 
 Déploie la branche `main` depuis la racine du dépôt. Laisse **Base directory** et **Package directory** vides. Le fichier `netlify.toml` fixe Node 24, la commande `npm run build` et le dossier de publication `.next`. Il active l’[adaptateur Next.js de Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/). Le routage passe par Next.js, sans redirection globale vers `index.html`.
 
-Réserve les variables de la base réelle au contexte Production. Les prévisualisations sans configuration utilisent la démo. Ne configure pas `DIRECT_URL` sur Netlify. Les migrations Prisma et l’import restent indépendants du déploiement. Ne rejoue pas l’import sur une base remplie.
+Réserve les variables de la base réelle au contexte Production. Sur Netlify, tout build hors du contexte `production` utilise le catalogue fictif et désactive la connexion, même si `MYRECIPES_CATALOG=neon` est hérité. Ne configure pas `DIRECT_URL` sur Netlify. Les migrations Prisma et l’import restent indépendants du déploiement. Ne rejoue pas l’import sur une base remplie.
 
 Avant la bascule, suspends les modifications du carnet et conserve la sauvegarde et le dernier déploiement fonctionnel. Vérifie le chargement du catalogue, une fiche ouverte par son URL, les photos et le panier en navigation anonyme. Vérifie ensuite la connexion de l’administrateur et la déconnexion. En cas de retour à l’ancien déploiement, réconcilie les éventuelles modifications faites depuis la bascule avant de reprendre les saisies.
 
