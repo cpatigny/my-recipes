@@ -36,11 +36,8 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   background: #f9802c;
   border-radius: .65rem;
 }
-.sign-in-card .recipe-link:hover { background: #ed6506; }
-
 .admin-screen {
   --admin-orange: #f9802c;
-  --admin-orange-dark: #ed6506;
   --admin-progress: #fa8b3e;
 }
 
@@ -106,7 +103,8 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
 .admin-header nav { display: flex; gap: .7rem 1.2rem; }
 .admin-mobile-links nav { flex-direction: column; }
 .admin-header a:not(.admin-brand) { text-decoration: none; }
-.admin-header nav a:is(:hover, [aria-current]) { color: #b64b04; }
+.admin-header nav a { transition: color var(--interaction-duration); }
+.admin-header nav a[aria-current] { color: #b64b04; }
 
 .admin-block,
 .admin-screen .recipe-editor fieldset {
@@ -133,6 +131,17 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   border: 1px solid #d5d8dd;
   border-radius: .65rem;
 }
+.admin-screen .recipe-editor input[type="file"]::file-selector-button {
+  margin-inline-end: .6rem;
+  padding: .2rem .75rem;
+  border: 0;
+  border-radius: .25rem;
+  background-color: #f0f0f0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--interaction-duration);
+}
 
 .admin-screen .recipe-link {
   border-radius: 999px;
@@ -141,7 +150,6 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   font-weight: 400;
 }
 
-.admin-screen .recipe-link:hover { background: var(--admin-orange-dark); }
 .admin-block > .recipe-editor > .recipe-link { width: 100%; }
 .admin-header .recipe-link {
   margin: 0;
@@ -150,7 +158,6 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   color: #454b58;
   font-size: 1rem;
 }
-.admin-header .recipe-link:hover { background: transparent; color: #b64b04; }
 .admin-mobile-links form { margin-top: .7rem; }
 
 .admin-screen .recipe-editor button:not(.recipe-link, .editor-progress button),
@@ -162,6 +169,7 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   color: #9b4204;
   cursor: pointer;
   font: inherit;
+  transition: background-color var(--interaction-duration);
 }
 
 .admin-screen .recipe-editor button:not(.recipe-link):disabled { opacity: .6; cursor: default; }
@@ -210,6 +218,7 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   border: 3px solid #e0e0e0;
   border-radius: 50%;
   color: #6b7280;
+  transition: background-color var(--interaction-duration), border-color var(--interaction-duration);
 }
 
 [aria-current="step"] > .editor-step-number { border-color: var(--admin-progress); color: #9b4204; }
@@ -233,7 +242,11 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.admin-catalog-list summary .material-icons-round { color: #0284c7; }
+.admin-catalog-list summary .material-icons-round {
+  color: #0284c7;
+  border-radius: 50%;
+  transition: background-color var(--interaction-duration), box-shadow var(--interaction-duration);
+}
 .admin-catalog-list .admin-remove {
   display: grid;
   place-items: center;
@@ -244,10 +257,32 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-card) > .sit
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
+  transition: background-color var(--interaction-duration);
 }
-.admin-catalog-list .admin-remove:hover { background: #fee2e2; }
 .admin-catalog-list .remove-form { grid-column: 1 / -1; }
 .admin-catalog-list .recipe-editor { margin-bottom: 1rem; }
+
+@media (hover: hover) {
+  :is(.admin-screen, .sign-in-card) .recipe-link:where(:enabled, :any-link):hover {
+    background-color: var(--orange-550);
+  }
+  .admin-header nav a:hover, .admin-mobile-menu summary:hover { color: #b64b04; }
+  .admin-header .recipe-link:enabled:hover { background: transparent; color: #b64b04; }
+  .admin-screen .recipe-editor button:enabled:not(.recipe-link, .editor-progress button):hover,
+  .admin-screen .remove-form button:enabled:hover { background-color: var(--light-primary); }
+  .admin-screen .recipe-editor input[type="file"]:enabled::file-selector-button:hover {
+    background-color: #e3e3e3;
+  }
+  .editor-progress [data-completed="true"] button:enabled:hover .editor-step-number {
+    background-color: var(--orange-550);
+    border-color: var(--orange-550);
+  }
+  .admin-catalog-list summary:hover .material-icons-round {
+    background-color: #e0f2fe;
+    box-shadow: 0 0 0 .25rem #e0f2fe;
+  }
+  .admin-catalog-list .admin-remove:hover { background-color: #fee2e2; }
+}
 
 @media (min-width: 40rem) {
   .editor-progress { padding-bottom: 2rem; }

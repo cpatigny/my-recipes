@@ -57,7 +57,7 @@ export function ShoppingList() {
             });
           }} />{item.text}
         </label></li>)}</ul>
-        <button type="button" disabled={!ingredients.length} onClick={async () => {
+        <button className="shopping-copy" type="button" disabled={!ingredients.length} onClick={async () => {
           try {
             await navigator.clipboard.writeText(ingredients.map(item => item.text).join('\n'));
             setCopyStatus('Liste copiée.');

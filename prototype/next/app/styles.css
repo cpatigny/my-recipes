@@ -1,4 +1,7 @@
 :root {
+  --orange-550: #ed6506;
+  --light-primary: #feebde;
+  --interaction-duration: 200ms;
   color-scheme: light;
   color: #313746;
   background: #f7f7f7;
@@ -8,7 +11,14 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 a { color: inherit; }
-:is(a, button, input):focus-visible { outline: 3px solid #a3492b; outline-offset: 4px; }
+:is(a, button, input, select, summary, textarea):focus-visible {
+  outline: 3px solid #9b4204;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --interaction-duration: 0ms; }
+}
 
 .site-header { border-bottom: 1px solid #dfdacd; }
 
@@ -90,9 +100,12 @@ h2 { font-size: clamp(1.8rem, 4vw, 2.75rem); }
   background: #933f27;
   font-weight: 650;
   text-decoration: none;
+  transition: background-color var(--interaction-duration), color var(--interaction-duration);
 }
 
-.recipe-link:hover { background: #75321f; }
+@media (hover: hover) {
+  .recipe-link:where(:enabled, :any-link):hover { background: #75321f; }
+}
 button.recipe-link { border: 0; font: inherit; font-weight: 650; cursor: pointer; }
 button.recipe-link:disabled { opacity: .7; cursor: wait; }
 .sign-in-form { display: grid; gap: .75rem; max-width: 24rem; }

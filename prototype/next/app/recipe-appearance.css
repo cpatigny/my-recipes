@@ -9,11 +9,13 @@
 .recipe-back, .recipe-page-actions > :is(a, button) {
   display: inline-grid; place-items: center; border: 0; border-radius: 999px;
   padding: .4375rem; color: #313746; background: #eee; text-decoration: none; cursor: pointer;
+  transition: background-color var(--interaction-duration), box-shadow var(--interaction-duration);
 }
 .recipe-back { position: absolute; top: 0; left: 0; }
 .recipe-category {
   display: inline-block; padding: .2rem 1.25rem; border: 1px solid #f9802c;
   border-radius: 999px; color: #f9802c; text-decoration: none;
+  transition: background-color var(--interaction-duration);
 }
 .recipe-info-row { display: flex; justify-content: space-between; align-items: flex-end; gap: .75rem; margin-bottom: .625rem; }
 .recipe-page-actions { position: relative; display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
@@ -71,7 +73,28 @@ span.shopping-thumbnail { display: grid; place-items: center; color: #dfdfdf; fo
 .shopping-card-info a { font-weight: 600; text-decoration: none; }
 .shopping-card-info .servings-control { margin: .5rem 0 0; gap: .45rem; }
 .shopping-remove { display: grid; place-items: center; flex: none; }
-.shopping-clear { margin-top: 1rem; }
+.shopping-clear, .shopping-copy {
+  margin-top: 1rem; padding: .5rem .75rem; border: 1px solid #f9802c; border-radius: 999px;
+  color: #9b4204; background: transparent; font: inherit; cursor: pointer;
+}
+.shopping-copy:disabled { opacity: .55; cursor: default; }
+.recipe-panel-header button, .shopping-card-info a { transition: color var(--interaction-duration); }
+.recipe-panel-trigger, .recipe-list-toggle, .servings-control button, .shopping-remove,
+.shopping-tabs button, .shopping-clear, .shopping-copy { transition: background-color var(--interaction-duration); }
+
+@media (hover: hover) {
+  .recipe-back:hover { background-color: #e0e0e0; }
+  .recipe-page-actions > :is(a, button):hover { box-shadow: inset 0 0 0 1px currentColor; }
+  .recipe-category:hover, .shopping-clear:hover, .shopping-copy:enabled:hover {
+    background-color: var(--light-primary);
+  }
+  .recipe-panel-trigger:hover, .recipe-list-toggle:hover, .servings-control button:enabled:hover,
+  .shopping-remove:hover { background-color: var(--orange-550); }
+  .recipe-panel-header button:hover { color: rgba(255, 255, 255, .6); }
+  .shopping-card-info a:hover { color: #b64b04; }
+  .shopping-tabs button[aria-pressed="false"]:hover { background-color: var(--light-primary); }
+}
+
 @media (min-width: 450px) { .shopping-thumbnail { width: 5rem; height: 5rem; } }
 @media (min-width: 500px) { .original-recipe { padding-inline: 3rem; } }
 @media (min-width: 768px) {

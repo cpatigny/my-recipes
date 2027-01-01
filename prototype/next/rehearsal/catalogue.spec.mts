@@ -33,8 +33,12 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await photoInput.setInputFiles({ name: 'photo-fictive.png', mimeType: 'image/png', buffer: photo });
   const next = page.getByRole('button', { name: 'Suivant' });
   await expect(next).toHaveCSS('margin-left', /^(?!0px$)\d/);
+  await next.hover();
+  await expect(next).toHaveCSS('background-color', 'rgb(237, 101, 6)');
   await next.click();
   await expect(ingredients).toHaveAttribute('aria-current', 'step');
+  await information.hover();
+  await expect(information.locator('.editor-step-number')).toHaveCSS('background-color', 'rgb(237, 101, 6)');
   await information.click();
   await expect(page.getByLabel('Titre')).toHaveValue(title);
   await ingredients.click();
@@ -102,6 +106,18 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   const card = page.getByRole('link', { name: 'Voir la recette Carottes rôties au tahini' });
   await expect(page.getByRole('heading', { name: 'My recipes', exact: true })).toBeVisible();
   await expect(card).toHaveCSS('height', '350px');
+  const categories = page.getByRole('navigation', { name: 'Catégories de recettes' });
+  const dishes = categories.getByRole('link', { name: 'Plats' });
+  await dishes.hover();
+  await expect(dishes).toHaveCSS('background-color', 'rgb(253, 211, 181)');
+  const all = categories.getByRole('link', { name: 'Tout' });
+  await all.hover();
+  await expect(all).toHaveCSS('background-color', 'rgb(250, 139, 62)');
+  await card.hover();
+  await expect(card.locator('img')).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(card.locator('img')).toHaveCSS('transform', 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 393, height: 851 });
   await expect(page.locator('.site-header')).toBeHidden();
   await expect(page.getByRole('link', { name: 'My recipes', exact: true })).toBeVisible();
@@ -122,6 +138,9 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await expect.poll(() => page.locator('article img').evaluate(image => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
   await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
+  const share = page.getByRole('button', { name: 'Copier le lien de la recette' });
+  await share.hover();
+  await expect(share).toHaveCSS('box-shadow', /1px inset$/);
   const frame = page.locator('.recipe-photo-frame');
   await expect(frame).toHaveCSS('aspect-ratio', '1 / 1');
   await page.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' }).check();
@@ -135,7 +154,10 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.getByRole('button', { name: 'Ouvrir la liste de courses' }).click();
   const shopping = page.getByRole('dialog', { name: 'Liste de courses' });
   await expect(shopping.getByText('Ta liste de courses est vide.')).toBeVisible();
-  await shopping.getByRole('button', { name: 'Fermer la liste de courses' }).click();
+  const closeShopping = shopping.getByRole('button', { name: 'Fermer la liste de courses' });
+  await closeShopping.hover();
+  await expect(closeShopping).toHaveCSS('color', 'rgba(255, 255, 255, 0.6)');
+  await closeShopping.click();
   await expect(shopping).toBeHidden();
 
   await page.evaluate(() => localStorage.setItem('shopping-list', '[{"id":"demo-carottes","servingsNb":null}]'));
