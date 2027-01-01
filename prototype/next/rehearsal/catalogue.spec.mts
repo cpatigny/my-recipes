@@ -35,6 +35,8 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   const information = progress.getByRole('button', { name: 'Informations' });
   const ingredients = progress.getByRole('button', { name: 'Ingrédients' });
   await expect(information).toHaveAttribute('aria-current', 'step');
+  await expect(information).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(information).toHaveCSS('border-radius', /^999\d*px$/);
   await expect(ingredients).toBeDisabled();
   await page.getByLabel('Titre').fill(title);
   const photoInput = page.getByLabel('Photo (1 Mo maximum)');
@@ -48,6 +50,7 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await information.hover();
   await expect(information.locator('.editor-step-number')).toHaveCSS('background-color', 'rgb(237, 101, 6)');
   await information.click();
+  await expect(information).toHaveCSS('border-color', 'rgb(250, 139, 62)');
   await expect(page.getByLabel('Titre')).toHaveValue(title);
   await ingredients.click();
   await page.getByLabel('Nombre de portions').fill('2');
