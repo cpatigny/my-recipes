@@ -4,7 +4,11 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { css, cx } from '../styled-system/css';
+import { flex } from '../styled-system/patterns';
 import { EditorProgress } from './editor-progress';
+import { EditorInformation } from './editor-information';
+import { Button } from './ui/button';
 import {
   ingredientsSchema, informationSchema, preparationSchema, slugFromTitle,
   type EditorOptions, type RecipeDraft,
@@ -140,41 +144,22 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
       <input type="hidden" name="draft" value={JSON.stringify(draft)} />
       <EditorProgress stages={stages} step={step} reachedStep={reachedStep} pending={pending}
         select={index => index > step ? next() : goToStage(index)} />
-      <h2 ref={stageHeading} tabIndex={-1}>{stages[step]}</h2>
-      <div hidden={step !== 0}>
-        <label>Titre
-          <input value={draft.title} maxLength={200} onChange={event => {
-            const title = event.target.value;
-            patch(slugEdited ? { title } : { title, slug: slugFromTitle(title) });
-          }} />
-        </label>
-        <label>Lien de la recette
-          <input value={draft.slug} maxLength={200} onChange={event => {
-            setSlugEdited(true);
-            patch({ slug: event.target.value });
-          }} />
-        </label>
-        <label>Photo (1 Mo maximum)
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => {
-            const file = event.target.files?.[0];
-            setPhoto(file ? { file, url: URL.createObjectURL(file) } : null);
-          }} />
-        </label>
-        {previewPhoto && <Image src={previewPhoto} alt="Photo sélectionnée" width={960} height={720} className="editor-photo" unoptimized />}
-        {currentPhoto && <label className="checkbox-field">
-          <input type="checkbox" checked={draft.removePhoto} onChange={event => patch({ removePhoto: event.target.checked })} />
-          Retirer la photo actuelle
-        </label>}
-        <label>Catégorie
-          <select value={draft.categoryId} onChange={event => patch({ categoryId: event.target.value })}>
-            <option value="">Sans catégorie</option>
-            {options.categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select>
-        </label>
-        <label>Temps de cuisson (en minutes)
-          <input inputMode="numeric" value={draft.cookTime} onChange={event => patch({ cookTime: event.target.value })} />
-        </label>
-      </div>
+      <h2 ref={stageHeading} tabIndex={-1} className={cx('editor-stage-title', css({
+        m: '2rem 0 1rem', fontSize: 'pageTitle', fontWeight: '600',
+      }))}>{stages[step]}</h2>
+      <EditorInformation draft={draft} categories={options.categories} hidden={step !== 0}
+        photo={previewPhoto} canRestorePhoto={Boolean(currentPhoto && draft.removePhoto && !photo)} patch={patch}
+        changeTitle={title => patch(slugEdited ? { title } : { title, slug: slugFromTitle(title) })}
+        changeSlug={slug => {
+          setSlugEdited(true);
+          patch({ slug });
+        }}
+        changePhoto={file => setPhoto(file ? { file, url: URL.createObjectURL(file) } : null)}
+        removePhoto={() => {
+          setPhoto(null);
+          if (!photo && currentPhoto) patch({ removePhoto: true });
+        }}
+        restorePhoto={() => patch({ removePhoto: false })} />
 
       {step === 1 && <div>
         <label>Nombre de portions
@@ -278,11 +263,16 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
       {step === 3 && <Preview draft={draft} options={options} photo={previewPhoto} />}
 
       {(validation || (step === 3 && serverError)) && <p className="editor-error" role="alert">{validation || serverError}</p>}
-      <div className="editor-actions editor-navigation">
-        {step > 0 && <button type="button" disabled={pending} onClick={() => goToStage(step - 1)}>Précédent</button>}
+      <div className={cx('panda-ui editor-navigation', flex({
+        justify: 'space-between', gap: '0 0.5rem', m: '1.6rem 0 2rem',
+      }))}>
+        {step > 0 && <Button size="md" visual="outline" type="button" disabled={pending}
+          data-disabled={pending} onClick={() => goToStage(step - 1)}>Précédent</Button>}
         {step < 3
-          ? <button className="recipe-link" type="submit">Suivant</button>
-          : <button className="recipe-link" type="submit" disabled={pending}>{pending ? 'Enregistrement…' : 'Enregistrer la recette'}</button>}
+          ? <Button size="md" ml="auto" type="submit">Suivant</Button>
+          : <Button size="md" type="submit" disabled={pending} data-disabled={pending}>
+              {pending ? 'Enregistrement…' : initial ? 'Modifier la recette' : 'Créer la recette'}
+            </Button>}
       </div>
     </form>
   );

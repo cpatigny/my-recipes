@@ -6,6 +6,7 @@ import { usesNeonCatalog } from '../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../server/recipe-repository';
 import { RecipeEditor } from '../recipe-editor';
 import { EditorHeading } from '../editor-heading';
+import { Container } from '../ui/container';
 import { saveRecipe } from './actions';
 
 export const metadata: Metadata = { title: 'Ajouter une recette' };
@@ -16,9 +17,9 @@ export default async function AddRecipePage() {
   await requireAdmin();
   const options = await createNeonRecipeRepository().editorOptions();
   return (
-    <div className="admin-screen editor-screen">
+    <Container type="admin" className="admin-screen editor-screen">
       <EditorHeading title="Ajouter une recette" back="/" />
       <RecipeEditor options={options} action={saveRecipe.bind(null, null)} />
-    </div>
+    </Container>
   );
 }

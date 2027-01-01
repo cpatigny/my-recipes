@@ -8,6 +8,7 @@ import { saveRecipe } from '../../ajouter/actions';
 import { RecipeEditor } from '../../recipe-editor';
 import { catalogPhoto } from '../../recipe-presentation';
 import { EditorHeading } from '../../editor-heading';
+import { Container } from '../../ui/container';
 
 export const metadata: Metadata = { title: 'Modifier la recette' };
 
@@ -21,7 +22,7 @@ export default async function EditRecipePage({ params }: PageProps<'/modifier/[s
   if (!recipe) notFound();
 
   return (
-    <div className="admin-screen editor-screen">
+    <Container type="admin" className="admin-screen editor-screen">
       <EditorHeading title="Modifier la recette" back={`/recette/${encodeURIComponent(recipe.slug)}`} />
       <RecipeEditor
         key={recipe.id}
@@ -49,6 +50,6 @@ export default async function EditRecipePage({ params }: PageProps<'/modifier/[s
           removePhoto: false,
         }}
       />
-    </div>
+    </Container>
   );
 }
