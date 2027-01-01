@@ -14,15 +14,15 @@ export function catalogPhoto(slug: string, revision: number): RecipePhoto {
   return { src: `${recipeHref(slug)}/photo?v=${revision}`, alt: '', private: true };
 }
 
-export function RecipeImage({ photo, detail = false }: { photo: RecipePhoto; detail?: boolean }) {
+export function RecipeImage({ photo }: { photo: RecipePhoto }) {
   return (
     <Image
       src={photo.src}
       alt={photo.alt}
       width={960}
       height={720}
-      sizes={detail ? '(max-width: 960px) 100vw, 920px' : '(max-width: 720px) 100vw, 520px'}
-      className={detail ? 'detail-image' : 'card-image'}
+      sizes="(max-width: 960px) 100vw, 920px"
+      className="detail-image"
       unoptimized={photo.private === true}
     />
   );

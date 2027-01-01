@@ -12,12 +12,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: '#f8f6f0' };
+export const viewport: Viewport = { themeColor: '#f97316' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const privateCatalog = usesNeonCatalog();
   return (
     <html lang="fr">
+      <head>
+        {/* eslint-disable-next-line @next/next/no-page-custom-font -- The App Router root layout loads this font on every page. */}
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" />
+      </head>
       <body>
         <header className="site-header">
           <div className="header-content">

@@ -94,7 +94,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
         revision={recipe.privateRecipe.revision} title={recipe.title} />}
       <h1 className="recipe-title">{recipe.title}</h1>
       <RecipeMeta values={recipe.meta} />
-      {recipe.photo && <RecipeImage photo={recipe.photo} detail />}
+      {recipe.photo && <RecipeImage photo={recipe.photo} />}
       <div className="recipe-details">
         {recipe.privateRecipe
           ? <RecipeIngredients key={recipe.privateRecipe.id} recipe={recipe.privateRecipe} groups={recipe.privateRecipe.groups} />

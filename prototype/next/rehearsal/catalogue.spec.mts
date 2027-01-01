@@ -65,9 +65,17 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await submitLogin(page, reader.email);
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('link', { name: 'Ajouter une recette' })).toHaveCount(0);
+  const card = page.getByRole('link', { name: 'Voir la recette Carottes rôties au tahini' });
+  await expect(page.getByRole('heading', { name: 'My recipes', exact: true })).toBeVisible();
+  await expect(card).toHaveCSS('height', '350px');
+  await page.setViewportSize({ width: 393, height: 851 });
+  await expect(card).toHaveCSS('height', '250px');
+  await page.getByRole('button', { name: 'Vue compacte' }).click();
+  await expect(card).toHaveCSS('height', '120px');
+  await page.getByRole('button', { name: 'Vue compacte' }).click();
   await page.getByLabel('Chercher une recette').fill('carottes');
   await expect(page.getByRole('link', { name: 'Voir la recette Bouillon minute' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Voir la recette Carottes rôties au tahini' }).click();
+  await card.click();
   await expect(page.locator('article img')).toHaveJSProperty('complete', true);
   await expect.poll(() => page.locator('article img').evaluate(image => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
