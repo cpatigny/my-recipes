@@ -5,6 +5,7 @@ import { css, cx } from '../styled-system/css';
 import { flex } from '../styled-system/patterns';
 import { EditorProgress } from './editor-progress';
 import { EditorInformation } from './editor-information';
+import { EditorIngredientEntry } from './editor-ingredient-entry';
 import { EditorPreparation } from './editor-preparation';
 import { EditorPreview } from './editor-preview';
 import { Button } from './ui/button';
@@ -120,12 +121,7 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
         restorePhoto={() => patch({ removePhoto: false })} />
 
       {step === 1 && <div>
-        <label>Nombre de portions
-          <input value={draft.servings} onChange={event => patch({ servings: event.target.value })} />
-        </label>
-        <label>Unité des portions
-          <input value={draft.servingsUnit} onChange={event => patch({ servingsUnit: event.target.value })} />
-        </label>
+        <EditorIngredientEntry draft={draft} options={options} patch={patch} />
         {draft.groups.map((group, index) => (
           <fieldset key={group.id}>
             <legend>Groupe {index + 1}</legend>
@@ -190,12 +186,6 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
             </fieldset>
           );
         })}
-        <button type="button" onClick={() => patch({
-          ingredients: [...draft.ingredients, {
-            id: crypto.randomUUID(), detailsId: '', groupId: '', unitId: '',
-            quantity: '', preposition: '', additionalInfo: '',
-          }],
-        })}>Ajouter un ingrédient</button>
       </div>}
 
       {step === 2 && <EditorPreparation steps={draft.steps} setSteps={steps => patch({ steps })} />}
