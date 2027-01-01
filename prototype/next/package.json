@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@netlify/plugin-nextjs": "5.16.14",
     "@next/eslint-plugin-next": "16.5.3",
     "@pandacss/dev": "2.8.0",
     "@pandacss/preset-base": "2.8.0",
