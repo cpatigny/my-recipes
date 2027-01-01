@@ -12,12 +12,12 @@ function photoStorage(
   accessKeyId: string | undefined,
   secretAccessKey: string | undefined,
 ) {
-  const { AWS_ENDPOINT_URL_S3, AWS_REGION, NEON_PHOTO_BUCKET } = env;
-  if (!AWS_ENDPOINT_URL_S3 || !AWS_REGION || !accessKeyId || !secretAccessKey || !NEON_PHOTO_BUCKET) {
+  const { NEON_PHOTO_ENDPOINT, NEON_PHOTO_REGION, NEON_PHOTO_BUCKET } = env;
+  if (!NEON_PHOTO_ENDPOINT || !NEON_PHOTO_REGION || !accessKeyId || !secretAccessKey || !NEON_PHOTO_BUCKET) {
     throw new Error('Neon photo storage is not configured');
   }
 
-  const endpoint = new URL(AWS_ENDPOINT_URL_S3);
+  const endpoint = new URL(NEON_PHOTO_ENDPOINT);
   const localPreview = process.env.NODE_ENV === 'development' && env.MYRECIPES_LOCAL_PREVIEW === '1' &&
     endpoint.protocol === 'http:' && endpoint.hostname === '127.0.0.1';
   if ((endpoint.protocol !== 'https:' && !localPreview) || endpoint.pathname !== '/' ||
@@ -27,7 +27,7 @@ function photoStorage(
 
   const client = new S3Client({
     endpoint: endpoint.origin,
-    region: AWS_REGION,
+    region: NEON_PHOTO_REGION,
     credentials: { accessKeyId, secretAccessKey },
     forcePathStyle: true,
     requestChecksumCalculation: 'WHEN_REQUIRED',
@@ -37,7 +37,7 @@ function photoStorage(
 
 /** Call only after authorizing access to the recipe that owns the stored key. */
 export function createRecipePhotoSigner(env: Record<string, string | undefined> = process.env) {
-  const { client, bucket } = photoStorage(env, env.AWS_ACCESS_KEY_ID, env.AWS_SECRET_ACCESS_KEY);
+  const { client, bucket } = photoStorage(env, env.NEON_PHOTO_READ_KEY_ID, env.NEON_PHOTO_READ_SECRET);
 
   return (key: string) => {
     if (!recipePhotoKey.test(key)) throw new Error('Invalid recipe photo key');
