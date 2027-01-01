@@ -41,7 +41,7 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await page.getByRole('button', { name: 'Enregistrer la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
   await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 92);
-  await expect(page.locator('strong')).toHaveText('carottes');
+  await expect(page.locator('.recipe-details ol strong')).toHaveText('carottes');
 
   await page.getByRole('link', { name: 'Modifier la recette' }).click();
   await expect(page.getByLabel('Titre')).toHaveValue(title);
@@ -80,6 +80,21 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await expect.poll(() => page.locator('article img').evaluate(image => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
   await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
+  const frame = page.locator('.recipe-photo-frame');
+  await expect(frame).toHaveCSS('aspect-ratio', '1 / 1');
+  await page.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' }).check();
+  await page.getByRole('button', { name: 'Ouvrir la liste des ingrédients' }).click();
+  const ingredients = page.getByRole('dialog', { name: 'Liste des ingrédients' });
+  await expect(ingredients.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(ingredients).toBeHidden();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ouvrir la liste de courses' }).click();
+  const shopping = page.getByRole('dialog', { name: 'Liste de courses' });
+  await expect(shopping.getByText('Ta liste de courses est vide.')).toBeVisible();
+  await shopping.getByRole('button', { name: 'Fermer la liste de courses' }).click();
+  await expect(shopping).toBeHidden();
 
   await page.evaluate(() => localStorage.setItem('shopping-list', '[{"id":"demo-carottes","servingsNb":null}]'));
   await page.goto('/courses');

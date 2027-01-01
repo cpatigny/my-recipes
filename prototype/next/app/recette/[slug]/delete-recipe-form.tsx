@@ -15,5 +15,7 @@ export function DeleteRecipeForm({ id, revision, title }: { id: string; revision
           <button type="button" disabled={pending} onClick={() => setConfirming(false)}>Annuler</button>
         </div>
       </form>
-    : <button type="button" className="admin-remove" onClick={() => setConfirming(true)}>Supprimer la recette</button>;
+    : <button type="button" className="recipe-delete" aria-label="Supprimer la recette" onClick={() => setConfirming(true)}>
+        <span className="material-icons-round" aria-hidden="true">delete</span>
+      </button>;
 }

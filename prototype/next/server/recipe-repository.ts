@@ -18,6 +18,7 @@ export interface RecipeSummary {
 }
 
 export interface RecipeDetail extends RecipeSummary {
+  createdOn: string;
   groups: { id: string; name: string; position: number }[];
   ingredients: {
     id: string;
@@ -73,7 +74,8 @@ export function createRecipeRepository(query: Query) {
       'SELECT slug, name FROM recipe_categories ORDER BY name, slug',
     ),
     listShoppingRecipes: (ids: string[]) => query<ShoppingRecipe>(`
-      SELECT r.id, r.slug, r.title, r.servings, r.servings_unit AS "servingsUnit", ${ingredientsColumn}
+      SELECT r.id, r.slug, r.title, r.servings, r.servings_unit AS "servingsUnit",
+        CASE WHEN r.photo_key IS NOT NULL THEN r.revision END AS "photoRevision", ${ingredientsColumn}
       FROM recipes r
       WHERE r.id IN (SELECT jsonb_array_elements_text($1::jsonb))
     `, [JSON.stringify(ids)]),
@@ -134,7 +136,7 @@ export function createRecipeRepository(query: Query) {
     `),
     async findBySlug(slug: string): Promise<RecipeDetail | null> {
       const [recipe] = await query<RecipeDetail>(`
-        SELECT ${summaryColumns},
+        SELECT ${summaryColumns}, (r.created_at AT TIME ZONE 'Europe/Paris')::date::text AS "createdOn",
           COALESCE((
             SELECT jsonb_agg(
               jsonb_build_object('id', g.id, 'name', g.name, 'position', g.position)

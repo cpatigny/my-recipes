@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import { RecipePanel } from './recipe-panel';
 import { formatIngredient, servingCount, servingRatio, type ShoppingRecipe } from '../catalog/shopping';
 import { patchShoppingList, useShoppingItems } from './shopping-store';
 
 type Props = {
   recipe: Pick<ShoppingRecipe, 'id' | 'servings' | 'servingsUnit' | 'ingredients'>;
   groups: { id: string; name: string }[];
+  cookTime: string | null;
 };
 
 export function ServingsControl({ value, unit, setValue }: {
@@ -25,39 +27,10 @@ export function ServingsControl({ value, unit, setValue }: {
   );
 }
 
-function IngredientDialog({ children }: { children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const restore = useRef<(() => void) | null>(null);
-  useEffect(() => () => restore.current?.(), []);
-
-  function open() {
-    if (!dialog.current || dialog.current.open) return;
-    const previous = document.body.style.overflow;
-    dialog.current.showModal();
-    document.body.style.overflow = 'hidden';
-    restore.current = () => { document.body.style.overflow = previous; };
-  }
-
-  return (
-    <>
-      <button className="ingredients-dialog-trigger" type="button" onClick={open}>
-        Ouvrir la liste des ingrédients
-      </button>
-      <dialog className="ingredients-dialog" ref={dialog} aria-labelledby="ingredient-dialog-title" onClose={() => {
-        restore.current?.();
-        restore.current = null;
-      }}>
-        <h2 id="ingredient-dialog-title">Liste des ingrédients</h2>
-        <form method="dialog"><button type="submit">Fermer la liste des ingrédients</button></form>
-        {children}
-      </dialog>
-    </>
-  );
-}
-
-export function RecipeIngredients({ recipe, groups }: Props) {
+export function RecipeIngredients({ recipe, groups, cookTime }: Props) {
   const base = servingCount(recipe.servings);
   const [selected, setSelected] = useState<number | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
   const shoppingItems = useShoppingItems();
   const shoppingItem = shoppingItems.find(item => item.id === recipe.id);
   const inShoppingList = Boolean(shoppingItem);
@@ -77,23 +50,38 @@ export function RecipeIngredients({ recipe, groups }: Props) {
     return (
       <div key={section.id ?? 'ungrouped'}>
         {section.name && <h3>{section.name}</h3>}
-        <ul>{ingredients.map(ingredient => (
-          <li key={ingredient.id}>{formatIngredient(ingredient, Number(ingredient.quantity) * ratio)}</li>
+        <ul className="recipe-checklist">{ingredients.map(ingredient => (
+          <li key={ingredient.id}><label>
+            <input type="checkbox" checked={checked.has(ingredient.id)} onChange={event => {
+              const isChecked = event.currentTarget.checked;
+              setChecked(previous => {
+                const next = new Set(previous);
+                if (isChecked) next.add(ingredient.id);
+                else next.delete(ingredient.id);
+                return next;
+              });
+            }} />
+            {formatIngredient(ingredient, Number(ingredient.quantity) * ratio)}
+          </label></li>
         ))}</ul>
       </div>
     );
   });
   return (
     <section>
+      <button type="button" className="recipe-list-toggle" aria-pressed={inShoppingList} onClick={() => patchShoppingList(items =>
+        inShoppingList ? items.filter(item => item.id !== recipe.id) : [...items, { id: recipe.id, servingsNb: servings }],
+      )}><span className="material-icons-round" aria-hidden="true">{inShoppingList ? 'remove' : 'add'}</span>
+        {inShoppingList ? 'Retirer de la liste de courses' : 'Ajouter à la liste de courses'}</button>
+      {cookTime && <p className="recipe-cook-time">Temps de cuisson <strong>{cookTime}</strong></p>}
       <h2>Ingrédients</h2>
       {base
         ? <ServingsControl value={servings} unit={recipe.servingsUnit} setValue={changeServings} />
         : <p>{recipe.servings} {recipe.servingsUnit}</p>}
-      <button type="button" className="recipe-link" aria-pressed={inShoppingList} onClick={() => patchShoppingList(items =>
-        inShoppingList ? items.filter(item => item.id !== recipe.id) : [...items, { id: recipe.id, servingsNb: servings }],
-      )}>{inShoppingList ? 'Retirer de la liste de courses' : 'Ajouter à la liste de courses'}</button>
-      <IngredientDialog>{ingredientLists}</IngredientDialog>
       {ingredientLists}
+      <RecipePanel title="Liste des ingrédients" trigger={<span className="material-icons-round" aria-hidden="true">format_list_bulleted</span>}>
+        {ingredientLists}
+      </RecipePanel>
     </section>
   );
 }

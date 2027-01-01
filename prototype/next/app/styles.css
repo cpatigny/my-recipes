@@ -69,16 +69,6 @@ h2 { font-size: clamp(1.8rem, 4vw, 2.75rem); }
 .catalog-more { margin-top: 1rem; }
 .shopping-recipes { list-style: none; padding: 0; }
 .shopping-recipes li { border-bottom: 1px solid #dfdacd; padding-block: 1rem; }
-.ingredients-dialog-trigger { display: none; margin-block: .75rem; }
-.ingredients-dialog {
-  max-width: min(36rem, calc(100vw - 2rem));
-  max-height: 85dvh;
-  border: 1px solid #dfdacd;
-  border-radius: .75rem;
-  background: #fffdf8;
-  padding: 1.25rem;
-}
-.ingredients-dialog::backdrop { background: rgb(36 42 36 / .45); }
 
 .detail-image {
   display: block;
@@ -174,5 +164,4 @@ button.recipe-link:disabled { opacity: .7; cursor: wait; }
 
 @media (max-width: 720px) {
   .recipe-details { grid-template-columns: 1fr; }
-  .ingredients-dialog-trigger { display: block; }
 }

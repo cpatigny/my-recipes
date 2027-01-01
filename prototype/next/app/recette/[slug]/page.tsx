@@ -9,9 +9,10 @@ import { requireCatalogUser } from '../../../server/catalog-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { RecipeIngredients } from '../../recipe-ingredients';
-import { catalogPhoto, RecipeImage, RecipeMeta } from '../../recipe-presentation';
+import { catalogPhoto, RecipeImage } from '../../recipe-presentation';
 import { recipes } from '../../recipes';
 import { DeleteRecipeForm } from './delete-recipe-form';
+import { CopyRecipeLink } from './copy-recipe-link';
 
 type Props = PageProps<'/recette/[slug]'>;
 
@@ -32,7 +33,10 @@ async function loadRecipe(slug: string) {
       canEdit: false,
       categorySlug: null,
       title: recipe.title,
-      meta: [`${recipe.minutes} min`, `${recipe.servings} personnes`],
+      cookTime: `${recipe.minutes}min`,
+      createdOn: null,
+      categoryName: null,
+      servings: `${recipe.servings} personnes`,
       photo: { src: recipe.image, alt: recipe.imageAlt },
       ingredients: recipe.ingredients.map(text => ({ id: text, text })),
       steps: recipe.steps.map(content => ({ id: content, content })),
@@ -55,11 +59,12 @@ async function loadRecipe(slug: string) {
     canEdit: user.role === 'admin',
     categorySlug: recipe.categorySlug,
     title: recipe.title,
-    meta: [
-      recipe.categoryName,
-      recipe.cookTimeMinutes === null ? null : `${recipe.cookTimeMinutes} min`,
-      `${recipe.servings} ${recipe.servingsUnit}`.trim(),
-    ],
+    cookTime: recipe.cookTimeMinutes === null ? null : recipe.cookTimeMinutes < 60
+      ? `${recipe.cookTimeMinutes}min`
+      : `${Math.floor(recipe.cookTimeMinutes / 60)}h${String(recipe.cookTimeMinutes % 60).padStart(2, '0')}`,
+    createdOn: recipe.createdOn,
+    categoryName: recipe.categoryName,
+    servings: null,
     photo: recipe.photoKey ? catalogPhoto(recipe.slug, recipe.revision) : null,
     ingredients: [],
     steps: recipe.steps,
@@ -83,30 +88,47 @@ export default async function RecipePage({ params, searchParams }: Props) {
   const fromCategory = recipe.categorySlug && categorie === recipe.categorySlug ? recipe.categorySlug : null;
 
   return (
-    <article>
-      <Link href={fromCategory ? categoryHref(fromCategory) : '/'} className="back-link">
-        <span aria-hidden="true">←</span> {fromCategory ? 'Retour à la catégorie' : 'Toutes les recettes'}
-      </Link>
-      {recipe.canEdit && (
-        <p><Link href={`/modifier/${encodeURIComponent(slug)}`} className="recipe-link">Modifier la recette</Link></p>
-      )}
-      {recipe.canEdit && recipe.privateRecipe && <DeleteRecipeForm id={recipe.privateRecipe.id}
-        revision={recipe.privateRecipe.revision} title={recipe.title} />}
-      <h1 className="recipe-title">{recipe.title}</h1>
-      <RecipeMeta values={recipe.meta} />
+    <article className="original-recipe">
+      <div className="recipe-heading">
+        <Link href={fromCategory ? categoryHref(fromCategory) : '/'} className="recipe-back"
+          aria-label={fromCategory ? 'Retour à la catégorie' : 'Toutes les recettes'}>
+          <span className="material-icons-round" aria-hidden="true">arrow_back</span>
+        </Link>
+        <h1>{recipe.title}</h1>
+        {recipe.categorySlug && recipe.categoryName && <Link className="recipe-category" href={categoryHref(recipe.categorySlug)}>
+          {recipe.categoryName}
+        </Link>}
+      </div>
+      <div className="recipe-info-row">
+        {recipe.createdOn && <span>Ajouté le <strong><time dateTime={recipe.createdOn}>
+          {recipe.createdOn.split('-').reverse().join('/')}
+        </time></strong></span>}
+        <div className="recipe-page-actions">
+          <CopyRecipeLink />
+          {recipe.canEdit && recipe.privateRecipe && <>
+          <Link href={`/modifier/${encodeURIComponent(slug)}`} aria-label="Modifier la recette">
+            <span className="material-icons-round" aria-hidden="true">edit</span>
+          </Link>
+          <DeleteRecipeForm id={recipe.privateRecipe.id} revision={recipe.privateRecipe.revision} title={recipe.title} />
+          </>}
+        </div>
+      </div>
       {recipe.photo && <RecipeImage photo={recipe.photo} />}
       <div className="recipe-details">
         {recipe.privateRecipe
-          ? <RecipeIngredients key={recipe.privateRecipe.id} recipe={recipe.privateRecipe} groups={recipe.privateRecipe.groups} />
+          ? <RecipeIngredients key={recipe.privateRecipe.id} recipe={recipe.privateRecipe}
+              groups={recipe.privateRecipe.groups} cookTime={recipe.cookTime} />
           : <section>
+              <p>{recipe.servings} · {recipe.cookTime}</p>
               <h2>Ingrédients</h2>
               <IngredientList ingredients={recipe.ingredients} />
             </section>}
         <section>
           <h2>Préparation</h2>
           <ol>
-            {recipe.steps.map(step => (
+            {recipe.steps.map((step, index) => (
               <li key={step.id}>
+                <h3>ÉTAPE {index + 1}</h3>
                 <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{step.content}</ReactMarkdown>
               </li>
             ))}
