@@ -38,8 +38,15 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(information).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(information).toHaveCSS('border-radius', /^999\d*px$/);
   await expect(ingredients).toBeDisabled();
-  await page.getByLabel('Titre').fill(title);
-  const photoInput = page.getByLabel('Photo (1 Mo maximum)');
+  const titleField = page.getByLabel('Titre');
+  await expect(titleField).toHaveCSS('border-color', 'rgb(233, 233, 233)');
+  await titleField.fill(title);
+  await expect(titleField).toHaveCSS('border-color', 'rgb(249, 115, 22)');
+  const photoInput = page.getByLabel('Sélectionner une image pour la recette');
+  await expect(page.getByLabel('Choisissez une catégorie')).toHaveCSS('border-radius', '8px');
+  await photoInput.setInputFiles({ name: 'photo-fictive.png', mimeType: 'image/png', buffer: photo });
+  await page.getByRole('button', { name: 'Retirer la photo sélectionnée' }).click();
+  await expect(page.getByRole('img', { name: 'Photo sélectionnée' })).toHaveCount(0);
   await photoInput.setInputFiles({ name: 'photo-fictive.png', mimeType: 'image/png', buffer: photo });
   const next = page.getByRole('button', { name: 'Suivant' });
   await expect(next).toHaveCSS('margin-left', /^(?!0px$)\d/);
@@ -63,18 +70,22 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await page.getByLabel('Instructions').fill('Couper les **carottes**.');
   await next.click();
   await expect(page.getByRole('img', { name: 'Aperçu de la photo' })).toHaveJSProperty('naturalWidth', 92);
-  await page.getByRole('button', { name: 'Enregistrer la recette' }).click();
+  await page.getByRole('button', { name: 'Créer la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
   await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 92);
   await expect(page.locator('.recipe-details ol strong')).toHaveText('carottes');
 
   await page.getByRole('link', { name: 'Modifier la recette' }).click();
   await expect(page.getByLabel('Titre')).toHaveValue(title);
+  await page.getByRole('button', { name: 'Retirer la photo sélectionnée' }).click();
+  await expect(page.getByRole('img', { name: 'Photo sélectionnée' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rétablir la photo actuelle' }).click();
+  await expect(page.getByRole('img', { name: 'Photo sélectionnée' })).toBeVisible();
   await photoInput.setInputFiles({ name: 'remplacement-fictif.png', mimeType: 'image/png', buffer: replacement });
   await next.click();
   await next.click();
   await next.click();
-  await page.getByRole('button', { name: 'Enregistrer la recette' }).click();
+  await page.getByRole('button', { name: 'Modifier la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
   await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 142);
 
