@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
+  distDir: process.env.MYRECIPES_PLAYWRIGHT === '1' ? '.next-playwright' : '.next',
   agentRules: false,
   experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '2mb' } },
   images: { localPatterns: [{ pathname: '/images/**', search: '' }] },

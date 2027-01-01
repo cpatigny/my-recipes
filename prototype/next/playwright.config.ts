@@ -16,6 +16,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
+    env: { MYRECIPES_PLAYWRIGHT: '1' },
     command: `npm run essai -- --port ${port}`,
     url: `${baseURL}/connexion`,
     reuseExistingServer: false,
