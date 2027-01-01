@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { categoryHref } from '../../../catalog/browse';
-import { requireCatalogUser } from '../../../server/catalog-auth';
+import { requireAdmin } from '../../../server/catalog-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { css, cx } from '../../../styled-system/css';
@@ -33,7 +33,6 @@ async function loadRecipe(slug: string) {
 
     return {
       privateRecipe: null,
-      canEdit: false,
       categorySlug: null,
       title: recipe.title,
       cookTime: formatCookTime(recipe.minutes),
@@ -46,7 +45,7 @@ async function loadRecipe(slug: string) {
     };
   }
 
-  const user = await requireCatalogUser();
+  await requireAdmin();
   const recipe = await createNeonRecipeRepository().findBySlug(slug);
   if (!recipe) notFound();
 
@@ -59,7 +58,6 @@ async function loadRecipe(slug: string) {
       ingredients: recipe.ingredients,
       groups: recipe.groups,
     },
-    canEdit: user.role === 'admin',
     categorySlug: recipe.categorySlug,
     title: recipe.title,
     cookTime: recipe.cookTimeMinutes === null ? null : formatCookTime(recipe.cookTimeMinutes),
@@ -120,7 +118,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </div>
         <div className={hstack({ pos: 'relative', flexWrap: 'wrap' })}>
           <CopyRecipeLink />
-          {recipe.canEdit && recipe.privateRecipe && <>
+          {recipe.privateRecipe && <>
             <Link href={`/modifier/${encodeURIComponent(slug)}`} aria-label="Modifier la recette"
               className={button({ visual: 'semiTransparent', size: 'lg', circle: true, color: 'edit' })}>
               <span className="material-icons-round" aria-hidden="true">edit</span>

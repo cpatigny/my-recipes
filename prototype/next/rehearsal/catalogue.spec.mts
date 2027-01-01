@@ -207,11 +207,12 @@ test('un admin gère les catégories depuis le menu mobile', async ({ page }) =>
   await expect(entry).toHaveCount(0);
 });
 
-test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’administration', async ({ page }) => {
-  const [, reader, outsider] = accounts;
-  await submitLogin(page, reader.email);
-  await expect(page).toHaveURL('/');
-  await expect(page.getByRole('link', { name: 'Ajouter une recette' })).toHaveCount(0);
+test('l’admin retrouve son ancien panier et le carnet reste privé', async ({ page }) => {
+  const [admin, outsider] = accounts;
+  await submitLogin(page, admin.email);
+  await expect(page).toHaveURL('/admin');
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Ajouter une recette' })).toBeVisible();
   const card = page.getByRole('link', { name: 'Voir la recette Carottes rôties au tahini' });
   await expect(page.getByRole('heading', { name: 'My recipes', exact: true })).toBeVisible();
   await expect(card).toHaveCSS('height', '350px');
@@ -231,11 +232,10 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.setViewportSize({ width: 393, height: 851 });
   await expect(page.locator('.site-header')).toBeHidden();
   await expect(page.getByRole('link', { name: 'My recipes', exact: true })).toBeVisible();
-  const menu = page.getByLabel('Menu du carnet');
+  const menu = page.getByLabel('Menu d’administration');
   await menu.click();
   const navigation = page.getByRole('dialog', { name: 'Menu' });
-  await expect(navigation.getByRole('link', { name: 'Mon compte' })).toBeVisible();
-  await expect(navigation.getByRole('link', { name: 'Catégories', exact: true })).toHaveCount(0);
+  await expect(navigation.getByRole('link', { name: 'Catégories', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(navigation).toBeHidden();
   await expect(menu).toBeFocused();
@@ -257,7 +257,7 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await expect(page.locator('article img')).toHaveJSProperty('complete', true);
   await expect.poll(() => page.locator('article img').evaluate(image => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Modifier la recette' })).toBeVisible();
   const share = page.getByRole('button', { name: 'Copier le lien de la recette' });
   await share.hover();
   await expect(share).toHaveCSS('border-top-color', 'rgb(249, 128, 44)');
@@ -298,14 +298,15 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.getByRole('tab', { name: 'Recettes', exact: true }).press('ArrowRight');
   await expect(shoppingCarrots).toBeChecked();
 
-  for (const route of ['/admin', '/ajouter', '/modifier/carottes-roties-au-tahini', '/unit%C3%A9s']) {
-    await page.goto(route);
-    await expect(page).toHaveURL('/compte');
-    await expect(page.getByText('Lecture seule')).toBeVisible();
-  }
+  await page.goto('/compte');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL('/connexion');
   expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(401);
   await submitLogin(page, outsider.email);
   await expect(page.getByText('Connexion impossible avec ces identifiants.', { exact: true })).toBeVisible();
+  for (const route of ['/', '/recette/carottes-roties-au-tahini', '/courses', '/admin', '/ajouter']) {
+    await page.goto(route);
+    await expect(page).toHaveURL('/connexion');
+  }
+  expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(401);
 });

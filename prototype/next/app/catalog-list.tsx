@@ -24,12 +24,11 @@ function shuffleKey(value: string, seed: number) {
   return hash >>> 0;
 }
 
-export function CatalogList({ cards, categories, activeCategory, categoryName, canEdit, isPrivate }: {
+export function CatalogList({ cards, categories, activeCategory, categoryName, isPrivate }: {
   cards: RecipeCard[];
   categories: CatalogCategory[];
   activeCategory: string | null;
   categoryName?: string;
-  canEdit: boolean;
   isPrivate: boolean;
 }) {
   const [search, setSearch] = useState('');
@@ -73,7 +72,7 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, c
         <h2 role="status" className={css({ fontSize: { base: '2.5rem', md: '3.05rem' }, fontWeight: '600', color: 'text' })}>{isSearching
           ? `${results.length} ${results.length === 1 ? 'résultat' : 'résultats'}`
           : categoryName ? `${categoryName} (${results.length})` : `${results.length} ${results.length === 1 ? 'recette' : 'recettes'}`}</h2>
-        {canEdit && <Link href="/ajouter" className={button({ visual: 'outline', color: 'primary', size: 'sm' })}
+        {isPrivate && <Link href="/ajouter" className={button({ visual: 'outline', color: 'primary', size: 'sm' })}
           aria-label="Ajouter une recette">+ Ajouter</Link>}
       </div>
       {visibleCategories.length > 0 && <CatalogCategories categories={visibleCategories} active={activeCategory} />}

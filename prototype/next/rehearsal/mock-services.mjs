@@ -9,6 +9,7 @@ if (process.env.MYRECIPES_LOCAL_PREVIEW !== '1' || process.env.DATABASE_URL !== 
 
 const cookieName = '__Secure-neon-auth.session_token';
 const sessions = new Map();
+const availableAccounts = process.env.MYRECIPES_PLAYWRIGHT === '1' ? accounts : accounts.slice(0, 1);
 let database;
 
 function db() {
@@ -38,7 +39,7 @@ async function authResponse(request, path) {
   }
   if (path === '/auth/sign-in/email') {
     const { email, password } = await request.json();
-    const user = accounts.find(account => account.email === email);
+    const user = availableAccounts.find(account => account.email === email);
     if (!user || password !== previewPassword) {
       return Response.json({ code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid rehearsal credentials' }, { status: 401 });
     }

@@ -62,7 +62,7 @@ const storagePort = storage.address().port;
 
 const nextCli = fileURLToPath(new URL('../node_modules/next/dist/bin/next', import.meta.url));
 const preload = new URL('./mock-services.mjs', import.meta.url).href;
-const [admin, reader] = accounts;
+const [admin] = accounts;
 const child = spawn(process.execPath, [nextCli, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
   cwd: fileURLToPath(new URL('..', import.meta.url)),
   stdio: 'inherit',
@@ -76,7 +76,6 @@ const child = spawn(process.execPath, [nextCli, 'dev', '--hostname', '127.0.0.1'
     NEON_AUTH_BASE_URL: 'https://auth.example.test/auth',
     NEON_AUTH_COOKIE_SECRET: 'rehearsal-cookie-secret-for-local-fixtures-only',
     NEON_ADMIN_USER_ID: admin.id,
-    NEON_READER_USER_IDS: reader.id,
     AWS_ENDPOINT_URL_S3: `http://127.0.0.1:${storagePort}`,
     AWS_REGION: 'eu-central-1',
     AWS_ACCESS_KEY_ID: 'fixture-read-key',
@@ -88,7 +87,7 @@ const child = spawn(process.execPath, [nextCli, 'dev', '--hostname', '127.0.0.1'
 });
 
 console.log(`Essai local sur http://127.0.0.1:${port}/connexion`);
-console.log(`Admin fictif : ${admin.email} | Lecteur fictif : ${reader.email}`);
+console.log(`Admin fictif : ${admin.email}`);
 console.log(`Mot de passe des comptes fictifs : ${previewPassword}`);
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

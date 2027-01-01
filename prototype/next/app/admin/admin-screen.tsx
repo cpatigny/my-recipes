@@ -12,7 +12,7 @@ import { CarnetMenu, type MenuLink } from './carnet-menu';
 export function AdminScreen({ children, current }: { children: ReactNode; current?: string }) {
   return (
     <div className="admin-screen">
-      <CarnetHeader current={current} role="admin" />
+      <CarnetHeader current={current} />
       {children}
     </div>
   );
@@ -23,20 +23,15 @@ const menuItem = css({
   color: '#454B58', '&[aria-current=page]': { color: 'primary' }, _hover: { color: 'primary' },
 });
 
-export function CarnetHeader({ current, role }: { current?: string; role: 'admin' | 'reader' }) {
-  const canManage = role === 'admin';
+export function CarnetHeader({ current }: { current?: string }) {
   const links: MenuLink[] = [
     { path: '/', title: 'Accueil', icon: 'home' },
-    ...(canManage && usesNeonCatalog() ? [
+    ...(usesNeonCatalog() ? [
       { ...catalogFields.categories, icon: 'category' },
       { ...catalogFields.ingredients, icon: 'restaurant_menu' },
       { ...catalogFields.units, icon: 'straighten' },
     ] : []),
-    ...(canManage ? [{ path: '/admin', title: 'Administration', icon: 'settings' }] : []),
-    ...(!canManage ? [
-      { path: '/courses', title: 'Liste de courses', icon: 'list_alt' },
-      { path: '/compte', title: 'Mon compte', icon: 'person' },
-    ] : []),
+    { path: '/admin', title: 'Administration', icon: 'settings' },
   ];
   return (
     <header className={cx('panda-ui', css({
@@ -53,7 +48,7 @@ export function CarnetHeader({ current, role }: { current?: string; role: 'admin
           })} />
           My recipes
         </Link>
-        <nav aria-label={canManage ? 'Gestion du catalogue' : 'Carnet'}
+        <nav aria-label="Gestion du catalogue"
           className={hstack({ gap: '0 1.2rem', display: { base: 'none', md: 'flex' }, flexWrap: 'wrap' })}>
           {links.map(({ path, title }) => (
             <Link key={path} href={path} className={menuItem} aria-current={path === current ? 'page' : undefined}>{title}</Link>
@@ -61,7 +56,7 @@ export function CarnetHeader({ current, role }: { current?: string; role: 'admin
         </nav>
         <SignOutForm label="Déconnexion" withIcon formClassName={css({ display: { base: 'none', md: 'block' } })}
           className={cx(menuItem, hstack({ gap: '0 0.4rem', p: '0.0625rem 0.375rem', cursor: 'pointer' }))} />
-        <CarnetMenu current={current} label={canManage ? 'Menu d’administration' : 'Menu du carnet'} links={links} />
+        <CarnetMenu current={current} label="Menu d’administration" links={links} />
       </Container>
     </header>
   );
