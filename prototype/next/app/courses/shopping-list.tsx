@@ -14,6 +14,7 @@ export function ShoppingList() {
   const key = JSON.stringify(items.map(item => item.id));
   const [result, setResult] = useState<{ key: string; recipes: ShoppingRecipe[] | null } | null>(null);
   const [showIngredients, setShowIngredients] = useState(false);
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
   const [copyStatus, setCopyStatus] = useState('');
   const [reload, setReload] = useState(0);
   useEffect(() => {
@@ -46,7 +47,15 @@ export function ShoppingList() {
       </div>
       {showIngredients ? <>
         <ul className="recipe-checklist">{ingredients.map(item => <li key={item.key}><label>
-          <input type="checkbox" />{item.text}
+          <input type="checkbox" checked={checked.has(item.key)} onChange={event => {
+            const isChecked = event.currentTarget.checked;
+            setChecked(previous => {
+              const next = new Set(previous);
+              if (isChecked) next.add(item.key);
+              else next.delete(item.key);
+              return next;
+            });
+          }} />{item.text}
         </label></li>)}</ul>
         <button type="button" disabled={!ingredients.length} onClick={async () => {
           try {
@@ -84,7 +93,10 @@ export function ShoppingList() {
         })}
       </ul>}
       <button className="shopping-clear" type="button" onClick={() => {
-        if (window.confirm('Vider la liste de courses ?')) patchShoppingList(() => []);
+        if (window.confirm('Vider la liste de courses ?')) {
+          patchShoppingList(() => []);
+          setChecked(new Set());
+        }
       }}>Vider la liste</button>
     </>
   );

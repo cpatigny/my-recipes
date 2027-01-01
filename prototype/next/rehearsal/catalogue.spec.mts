@@ -101,7 +101,12 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.reload();
   await expect(page.getByRole('link', { name: 'Carottes rôties au tahini' })).toBeVisible();
   await page.getByRole('button', { name: 'Ingrédients', exact: true }).click();
-  await expect(page.getByText('200 g de carottes en bâtonnets')).toBeVisible();
+  const shoppingCarrots = page.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' });
+  await shoppingCarrots.check();
+  await page.getByRole('button', { name: 'Recettes', exact: true }).click();
+  await expect(shoppingCarrots).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ingrédients', exact: true }).click();
+  await expect(shoppingCarrots).toBeChecked();
 
   for (const route of ['/admin', '/ajouter', '/modifier/carottes-roties-au-tahini', '/unit%C3%A9s']) {
     await page.goto(route);
