@@ -44,6 +44,8 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(titleField).toHaveCSS('border-color', 'rgb(249, 115, 22)');
   const photoInput = page.getByLabel('Sélectionner une image pour la recette');
   await expect(page.getByLabel('Choisissez une catégorie')).toHaveCSS('border-radius', '8px');
+  await page.getByLabel('Choisissez une catégorie').selectOption({ label: 'Plats' });
+  await page.getByLabel('Temps de cuisson (en minutes)').fill('65');
   await photoInput.setInputFiles({ name: 'photo-fictive.png', mimeType: 'image/png', buffer: photo });
   await page.getByRole('button', { name: 'Retirer la photo sélectionnée' }).click();
   await expect(page.getByRole('img', { name: 'Photo sélectionnée' })).toHaveCount(0);
@@ -62,9 +64,12 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await ingredients.click();
   await page.getByLabel('Nombre de portions').fill('2');
   await page.getByLabel('Unité des portions').fill('personnes');
+  await page.getByRole('button', { name: 'Ajouter un groupe' }).click();
+  await page.getByLabel('Nom du groupe').fill('Pour la garniture');
   await page.getByRole('button', { name: 'Ajouter un ingrédient' }).click();
   await page.getByLabel('Nom de l’ingrédient').selectOption({ label: 'carotte' });
   await page.getByLabel('Quantité').fill('3');
+  await page.getByRole('combobox', { name: 'Groupe', exact: true }).selectOption({ label: 'Pour la garniture' });
   await next.click();
   const step = page.getByRole('textbox', { name: 'Étape', exact: true });
   await expect(step).toHaveCSS('height', '160px');
@@ -95,7 +100,14 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   }).toBe(true);
   await page.keyboard.press('Space');
   await next.click();
-  await expect(page.locator('.editor-preview ol li')).toHaveText(['Servir chaud.', 'Couper les carottes.']);
+  const preview = page.locator('.editor-preview');
+  await expect(preview.getByRole('heading', { name: title })).toBeVisible();
+  await expect(preview.getByText('Catégorie : Plats')).toBeVisible();
+  await expect(preview.getByText('1h05', { exact: true })).toBeVisible();
+  await expect(preview.getByText('Pour la garniture :', { exact: true })).toBeVisible();
+  await expect(preview.locator('li b')).toHaveText('3');
+  await expect(preview.getByRole('heading', { name: /^ÉTAPE/ })).toHaveText(['ÉTAPE 1', 'ÉTAPE 2']);
+  await expect(preview.locator('.editor-preview-instructions')).toHaveText(['Servir chaud.', 'Couper les carottes.']);
   await expect(page.getByRole('img', { name: 'Aperçu de la photo' })).toHaveJSProperty('naturalWidth', 92);
   await page.getByRole('button', { name: 'Créer la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);

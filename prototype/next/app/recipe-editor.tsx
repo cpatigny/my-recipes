@@ -1,14 +1,12 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { css, cx } from '../styled-system/css';
 import { flex } from '../styled-system/patterns';
 import { EditorProgress } from './editor-progress';
 import { EditorInformation } from './editor-information';
 import { EditorPreparation } from './editor-preparation';
+import { EditorPreview } from './editor-preview';
 import { Button } from './ui/button';
 import {
   ingredientsSchema, informationSchema, preparationSchema, slugFromTitle,
@@ -50,47 +48,6 @@ function RowActions({ index, total, name, move, remove }: {
       <button type="button" disabled={index === total - 1} onClick={() => move(1)} aria-label={`Descendre ${name}`}>Descendre</button>
       <button type="button" onClick={remove} aria-label={`Retirer ${name}`}>Retirer</button>
     </div>
-  );
-}
-
-function Preview({ draft, options, photo }: { draft: RecipeDraft; options: EditorOptions; photo?: string }) {
-  const sections = [{ id: '', name: 'Sans groupe' }, ...draft.groups];
-  const category = options.categories.find(value => value.id === draft.categoryId);
-  return (
-    <section className="admin-block editor-preview">
-      <h3>{draft.title}</h3>
-      {photo && <Image src={photo} alt="Aperçu de la photo" width={960} height={720} className="detail-image" unoptimized />}
-      {draft.cookTime && <p>Temps de cuisson <strong>{draft.cookTime} min</strong></p>}
-      {category && <p>Catégorie {category.name}</p>}
-      <h4>Ingrédients</h4>
-      <p>{draft.servings} {draft.servingsUnit}</p>
-      {sections.map(group => {
-        const ingredients = draft.ingredients.filter(item => item.groupId === group.id);
-        if (!ingredients.length) return null;
-        return (
-          <section key={group.id}>
-            {group.id && <h5>{group.name}</h5>}
-            <ul>
-              {ingredients.map(item => {
-                const quantity = Number(item.quantity.replace(',', '.'));
-                const ingredient = options.ingredients.find(row => row.id === item.detailsId);
-                const unit = options.units.find(row => row.id === item.unitId);
-                const label = quantity >= 2 && ingredient?.plural ? ingredient.plural : ingredient?.name;
-                const unitLabel = unit?.symbol || (quantity >= 2 ? unit?.plural : unit?.singular);
-                const words = [item.quantity, unitLabel, item.preposition, label, item.additionalInfo];
-                return <li key={item.id}>{words.filter(Boolean).join(' ')}</li>;
-              })}
-            </ul>
-          </section>
-        );
-      })}
-      <h4>Préparation</h4>
-      <ol>
-        {draft.steps.map(item => (
-          <li key={item.id}><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{item.content}</ReactMarkdown></li>
-        ))}
-      </ol>
-    </section>
   );
 }
 
@@ -243,7 +200,7 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
 
       {step === 2 && <EditorPreparation steps={draft.steps} setSteps={steps => patch({ steps })} />}
 
-      {step === 3 && <Preview draft={draft} options={options} photo={previewPhoto} />}
+      {step === 3 && <EditorPreview draft={draft} options={options} photo={previewPhoto} />}
 
       {(validation || (step === 3 && serverError)) && <p className="editor-error" role="alert">{validation || serverError}</p>}
       <div className={cx('panda-ui editor-navigation', flex({

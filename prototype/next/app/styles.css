@@ -47,7 +47,7 @@ a { color: inherit; }
 .content { padding-block: clamp(2.5rem, 8vw, 5rem); }
 
 h1:where(:not(.panda-ui *)),
-h2:where(:not(.editor-stage-title)) {
+h2:where(:not(.editor-stage-title, .editor-preview *)) {
   margin: 0;
   font-family: inherit;
   font-weight: 700;
@@ -55,7 +55,7 @@ h2:where(:not(.editor-stage-title)) {
 }
 
 h1:where(:not(.panda-ui *)) { margin-bottom: 1.5rem; font-size: clamp(2.5rem, 7vw, 4.75rem); }
-h2:where(:not(.editor-stage-title)) { font-size: clamp(1.8rem, 4vw, 2.75rem); }
+h2:where(:not(.editor-stage-title, .editor-preview *)) { font-size: clamp(1.8rem, 4vw, 2.75rem); }
 
 .recipe-list { display: grid; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
 
