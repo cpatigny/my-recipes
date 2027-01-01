@@ -3,13 +3,16 @@
 import { useActionState } from 'react';
 import { signOut } from '../connexion/actions';
 
-export function SignOutForm() {
+export function SignOutForm({ className = 'recipe-link', label = 'Se déconnecter' }: {
+  className?: string;
+  label?: string;
+} = {}) {
   const [error, action, pending] = useActionState<string | null>(signOut, null);
   return (
     <form action={action}>
       {error && <p role="alert">{error}</p>}
-      <button className="recipe-link" type="submit" disabled={pending}>
-        {pending ? 'Déconnexion…' : 'Se déconnecter'}
+      <button className={className} type="submit" disabled={pending}>
+        {pending ? 'Déconnexion…' : label}
       </button>
     </form>
   );
