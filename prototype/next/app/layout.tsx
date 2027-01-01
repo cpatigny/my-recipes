@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { usesNeonCatalog } from '../server/catalog-mode';
 import { RegisterWorker } from './register-worker';
+import './panda.css';
 import './styles.css';
 import './recipe-appearance.css';
 import './admin-appearance.css';

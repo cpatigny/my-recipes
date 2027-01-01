@@ -6,7 +6,7 @@ import { accounts, previewPassword } from './accounts.mjs';
 
 async function submitLogin(page: Page, email: string) {
   await page.goto('/login');
-  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mot de passe').fill(previewPassword);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
@@ -19,6 +19,14 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   const photo = await sharp(original).resize({ width: 92 }).png().toBuffer();
   const replacement = await sharp(original).resize({ width: 142 }).png().toBuffer();
   const [admin] = accounts;
+  await page.goto('/connexion');
+  const loginHeading = page.getByRole('heading', { name: 'Login' });
+  await expect(loginHeading).toHaveCSS('font-size', '38.4px');
+  await expect(loginHeading).toHaveCSS('font-family', 'Nunito, sans-serif');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveCSS('border-radius', '8px');
+  const signIn = page.getByRole('button', { name: 'Se connecter' });
+  await signIn.hover();
+  await expect(signIn).toHaveCSS('background-color', 'rgb(237, 101, 6)');
   await submitLogin(page, admin.email);
   await expect(page).toHaveURL('/admin');
   await page.getByRole('link', { name: 'Ajouter une recette' }).click();

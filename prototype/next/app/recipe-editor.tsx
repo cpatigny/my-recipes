@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { EditorProgress } from './editor-progress';
 import {
   ingredientsSchema, informationSchema, preparationSchema, slugFromTitle,
   type EditorOptions, type RecipeDraft,
@@ -137,18 +138,8 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
       }
     }}>
       <input type="hidden" name="draft" value={JSON.stringify(draft)} />
-      <ol className="editor-progress" aria-label="Étapes de la recette">
-        {stages.map((stage, index) => (
-          <li key={stage} data-completed={index < reachedStep}>
-            <button type="button" aria-label={stage} aria-current={index === step ? 'step' : undefined}
-              disabled={pending || index === step || index > reachedStep || index > step + 1}
-              onClick={() => index > step ? next() : goToStage(index)}>
-              <span className="editor-step-number">{index + 1}</span>
-              <span className="editor-step-label">{stage}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <EditorProgress stages={stages} step={step} reachedStep={reachedStep} pending={pending}
+        select={index => index > step ? next() : goToStage(index)} />
       <h2 ref={stageHeading} tabIndex={-1}>{stages[step]}</h2>
       <div hidden={step !== 0}>
         <label>Titre

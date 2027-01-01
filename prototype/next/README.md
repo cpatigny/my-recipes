@@ -31,6 +31,8 @@ npm run build
 
 Le serveur de développement affiche son adresse, généralement `http://localhost:3000`.
 
+Panda CSS génère `styled-system` à l’installation. Les deux applications chargent les mêmes couleurs, typographies et points de rupture depuis `panda-theme.mjs`. Dans Next.js, le reset Panda est limité aux composants déjà repris de l’interface Vite.
+
 ## Données et photos
 
 `npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que l’autorisation et la génération d’un lien temporaire pour une photo.
