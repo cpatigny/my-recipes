@@ -2,15 +2,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { catalogFields } from '../../catalog/admin-catalog';
+import { usesNeonCatalog } from '../../server/catalog-mode';
 import { SignOutForm } from './sign-out-form';
 
-const links = [
-  { path: '/', title: 'Accueil' },
-  { path: '/admin', title: 'Administration' },
-  ...Object.values(catalogFields),
-];
-
 export function AdminScreen({ children, current }: { children: ReactNode; current?: string }) {
+  const links = [
+    { path: '/', title: 'Accueil' },
+    { path: '/admin', title: 'Administration' },
+    ...(usesNeonCatalog() ? Object.values(catalogFields) : []),
+  ];
   const navigation = (
     <nav aria-label="Gestion du catalogue">
       {links.map(({ path, title }) => (
