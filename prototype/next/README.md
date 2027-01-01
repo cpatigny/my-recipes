@@ -46,7 +46,17 @@ npm run db:status
 
 Prisma conserve les migrations appliquées dans PostgreSQL. `prisma/schema.prisma` décrit les tables et leurs relations. Les fichiers de `prisma/migrations` conservent aussi la fonction transactionnelle d’enregistrement des recettes et la contrainte sur les clés des photos. Le build Netlify génère le client, tandis que `db:migrate` reste une étape de déploiement explicite. Pour un essai d’import Firebase, laisse la base vide après les migrations. Charge `db/demo.sql` avec `psql` uniquement si tu souhaites un jeu fictif sur cette base. [Migrations Prisma ORM 7](https://www.prisma.io/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate)
 
-Le client Prisma côté serveur utilise `DATABASE_URL`, l’URI Neon avec pooler. Le stockage utilise `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
+Le client Prisma côté serveur utilise `DATABASE_URL`, l’URI Neon avec pooler. Le stockage utilise `NEON_PHOTO_ENDPOINT`, `NEON_PHOTO_REGION`, `NEON_PHOTO_READ_KEY_ID`, `NEON_PHOTO_READ_SECRET` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
+
+Dans Netlify, les [fonctions réservent les variables de région et d’identification AWS](https://docs.netlify.com/build/functions/environment-variables/). Utilise les noms ci-dessous dans le contexte Production uniquement.
+
+| Variable Netlify | Valeur dans Neon |
+| --- | --- |
+| `NEON_PHOTO_ENDPOINT` | `AWS_ENDPOINT_URL_S3` |
+| `NEON_PHOTO_REGION` | `AWS_REGION` |
+| `NEON_PHOTO_BUCKET` | Nom du bucket privé |
+| `NEON_PHOTO_READ_KEY_ID` et `NEON_PHOTO_READ_SECRET` | `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` de la clé de lecture |
+| `NEON_PHOTO_WRITE_KEY_ID` et `NEON_PHOTO_WRITE_SECRET` | Même paire pour la clé d’écriture distincte |
 
 Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste, les fiches et les courses utilisent Neon et sont accessibles sans compte. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
 

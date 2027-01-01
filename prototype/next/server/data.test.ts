@@ -61,13 +61,17 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
 
 test('signs the expected private object path with a short expiration', async () => {
   const signPhoto = createRecipePhotoSigner({
-    AWS_ENDPOINT_URL_S3: 'https://storage.example.test',
-    AWS_REGION: 'eu-central-1',
-    AWS_ACCESS_KEY_ID: 'test-key-id',
-    AWS_SECRET_ACCESS_KEY: 'test-key-secret',
+    AWS_REGION: 'us-east-1',
+    AWS_ACCESS_KEY_ID: 'runtime-key',
+    AWS_SECRET_ACCESS_KEY: 'runtime-secret',
+    NEON_PHOTO_ENDPOINT: 'https://storage.example.test',
+    NEON_PHOTO_REGION: 'eu-central-1',
+    NEON_PHOTO_READ_KEY_ID: 'test-key-id',
+    NEON_PHOTO_READ_SECRET: 'test-key-secret',
     NEON_PHOTO_BUCKET: 'demo-photos',
   });
   const url = new URL(await signPhoto('recipes/demo-carottes/photo.webp'));
+  assert.match(url.searchParams.get('X-Amz-Credential') ?? '', /^test-key-id\/\d{8}\/eu-central-1\/s3\/aws4_request$/);
   assert.equal(url.origin, 'https://storage.example.test');
   assert.equal(url.pathname, '/demo-photos/recipes/demo-carottes/photo.webp');
   assert.equal(url.searchParams.get('X-Amz-Expires'), '120');
@@ -81,10 +85,10 @@ test('fails closed without explicit server configuration', () => {
   assert.throws(() => createRecipePhotoSigner({}), /not configured/);
   assert.throws(() => createRecipePhotoSigner({
     MYRECIPES_LOCAL_PREVIEW: '1',
-    AWS_ENDPOINT_URL_S3: 'http://127.0.0.1:1234',
-    AWS_REGION: 'eu-central-1',
-    AWS_ACCESS_KEY_ID: 'fixture-key',
-    AWS_SECRET_ACCESS_KEY: 'fixture-secret',
+    NEON_PHOTO_ENDPOINT: 'http://127.0.0.1:1234',
+    NEON_PHOTO_REGION: 'eu-central-1',
+    NEON_PHOTO_READ_KEY_ID: 'fixture-key',
+    NEON_PHOTO_READ_SECRET: 'fixture-secret',
     NEON_PHOTO_BUCKET: 'demo-photos',
   }), /requires an HTTPS endpoint/);
 });
