@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ComboBox, Input, ListBox, ListBoxItem, Popover } from 'react-aria-components';
 import { css, cx } from '../styled-system/css';
-import { wrap } from '../styled-system/patterns';
+import { flex, wrap } from '../styled-system/patterns';
 import { searchText } from '../catalog/browse';
 import { ingredientSchema, type EditorOptions, type RecipeDraft } from '../editor/recipe-draft';
 import { Block } from './ui/block';
@@ -19,7 +19,7 @@ function CatalogSearch({ label, placeholder, options, value, select, className }
   label: string; placeholder: string; options: Option[]; value: string;
   select: (id: string) => void; className: string;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => options.find(option => option.id === value)?.text ?? '');
   const optionsShown = options.filter(option => searchText(option.label).includes(searchText(query)));
   return (
     <ComboBox aria-label={label} items={optionsShown} selectedKey={value || null} inputValue={query}
@@ -66,10 +66,10 @@ function CatalogSearch({ label, placeholder, options, value, select, className }
   );
 }
 
-export function EditorIngredientEntry({ draft, options, patch }: {
-  draft: RecipeDraft; options: EditorOptions; patch: (change: Partial<RecipeDraft>) => void;
+export function IngredientFields({ initial, options, save, close }: {
+  initial?: Ingredient; options: EditorOptions; save: (ingredient: Ingredient) => void; close?: () => void;
 }) {
-  const [item, setItem] = useState(emptyIngredient);
+  const [item, setItem] = useState(initial ?? emptyIngredient);
   const [entry, setEntry] = useState(0);
   const [error, setError] = useState('');
   const quantity = useRef<HTMLInputElement>(null);
@@ -80,18 +80,21 @@ export function EditorIngredientEntry({ draft, options, patch }: {
     id: ingredient.id, text: ingredient.name, label: ingredient.name,
   }));
 
-  function add() {
+  function submit() {
     if (!item.detailsId) {
       setError('Veuillez sélectionner le nom de l’ingrédient.');
       return;
     }
-    const result = ingredientSchema.safeParse({ ...item, id: crypto.randomUUID() });
+    const result = ingredientSchema.safeParse({ ...item, id: initial?.id ?? crypto.randomUUID() });
     if (!result.success) {
       setError(result.error.issues[0]?.message ?? 'L’ingrédient est invalide.');
       return;
     }
-    const ingredient: Ingredient = result.data;
-    patch({ ingredients: [...draft.ingredients, ingredient] });
+    save(result.data);
+    if (close) {
+      close();
+      return;
+    }
     quantity.current?.focus();
     setItem(emptyIngredient);
     setEntry(count => count + 1);
@@ -99,27 +102,13 @@ export function EditorIngredientEntry({ draft, options, patch }: {
   }
 
   return (
-    <div className={cx('panda-ui', css({ fontFamily: 'default', mb: '1.5rem' }))}>
-      <Block>
-        <p className={cx(text, css({ mb: '0.5rem' }))}><b>Nombre de portions :</b></p>
-        <div className={wrap({ gap: '0.6rem 1rem', align: 'center' })}>
-          <UnderlineInput label="XX" aria-label="Nombre de portions" value={draft.servings}
-            className={css({ maxW: '4.5rem' })} onChange={event => patch({ servings: event.currentTarget.value })} />
-          <UnderlineInput label="Personnes, tartes, bols..." aria-label="Unité des portions" value={draft.servingsUnit}
-            className={css({ maxW: '100%', w: '16rem' })} onChange={event => patch({ servingsUnit: event.currentTarget.value })} />
-        </div>
-        <i className={css({ fontSize: '0.85rem', color: '#6b7280', fontStyle: 'italic' })}>
-          Exemple : 2 personnes, 1 tarte, 4 bols...
-        </i>
-      </Block>
-      <Block>
-        <p className={cx(text, css({ mb: '0.5rem' }))}><b>Ajout d’ingrédients :</b></p>
+    <>
         <div className={wrap({ gap: '1rem', alignItems: 'flex-end' })}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement
               && event.target.getAttribute('role') !== 'combobox') {
               event.preventDefault();
-              add();
+              submit();
             }
           }}>
           <UnderlineInput ref={quantity} label="Quantité" inputMode="decimal" value={item.quantity}
@@ -144,10 +133,39 @@ export function EditorIngredientEntry({ draft, options, patch }: {
             {error}
           </li>
         </ul>}
-        <Button type="button" mt="1.6rem" fullWidth onClick={add}>
+        {initial ? (
+          <div className={flex({ align: 'center', gap: '0.5rem', mt: '0.8rem' })}>
+            <Button type="button" size="smd" onClick={submit}>Modifier</Button>
+            <Button type="button" size="smd" visual="semiTransparent" onClick={close}>Annuler</Button>
+          </div>
+        ) : <Button type="button" mt="1.6rem" fullWidth onClick={submit}>
           <span aria-hidden="true" className={cx('material-icons-round', css({ mr: '0.3rem' }))}>add</span>
           Ajouter ingrédient
-        </Button>
+        </Button>}
+    </>
+  );
+}
+
+export function EditorIngredientEntry({ draft, options, patch }: {
+  draft: RecipeDraft; options: EditorOptions; patch: (change: Partial<RecipeDraft>) => void;
+}) {
+  return (
+    <div className={cx('panda-ui', css({ fontFamily: 'default', mb: '1.5rem' }))}>
+      <Block>
+        <p className={cx(text, css({ mb: '0.5rem' }))}><b>Nombre de portions :</b></p>
+        <div className={wrap({ gap: '0.6rem 1rem', align: 'center' })}>
+          <UnderlineInput label="XX" aria-label="Nombre de portions" value={draft.servings}
+            className={css({ maxW: '4.5rem' })} onChange={event => patch({ servings: event.currentTarget.value })} />
+          <UnderlineInput label="Personnes, tartes, bols..." aria-label="Unité des portions" value={draft.servingsUnit}
+            className={css({ maxW: '100%', w: '16rem' })} onChange={event => patch({ servingsUnit: event.currentTarget.value })} />
+        </div>
+        <i className={css({ fontSize: '0.85rem', color: '#6b7280', fontStyle: 'italic' })}>
+          Exemple : 2 personnes, 1 tarte, 4 bols...
+        </i>
+      </Block>
+      <Block>
+        <p className={cx(text, css({ mb: '0.5rem' }))}><b>Ajout d’ingrédients :</b></p>
+        <IngredientFields options={options} save={ingredient => patch({ ingredients: [...draft.ingredients, ingredient] })} />
       </Block>
     </div>
   );
