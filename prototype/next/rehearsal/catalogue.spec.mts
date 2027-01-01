@@ -219,9 +219,10 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await all.hover();
   await expect(all).toHaveCSS('background-color', 'rgb(250, 139, 62)');
   await card.hover();
-  await expect(card.locator('img')).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)');
+  const cardArt = card.locator('.catalog-card-art');
+  await expect(cardArt).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(card.locator('img')).toHaveCSS('transform', 'none');
+  await expect(cardArt).toHaveCSS('transform', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 393, height: 851 });
   await expect(page.locator('.site-header')).toBeHidden();
@@ -235,6 +236,10 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.getByRole('button', { name: 'Vue compacte' }).click();
   await expect(card).toHaveCSS('height', '120px');
   await page.getByRole('button', { name: 'Vue compacte' }).click();
+  await page.getByLabel('Chercher une recette').fill('zzzz');
+  await expect(page.getByText('Aucun résultat ne correspond à votre recherche')).toBeVisible();
+  await page.getByRole('button', { name: 'Effacer la recherche' }).click();
+  await expect(card).toBeVisible();
   await page.getByLabel('Chercher une recette').fill('carottes');
   await expect(page.getByRole('link', { name: 'Voir la recette Bouillon minute' })).toHaveCount(0);
   await card.click();

@@ -3,25 +3,18 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
-import { browseRecipes, categoryHref } from '../catalog/browse';
+import { css } from '../styled-system/css';
+import { flex, grid, hstack, stack, wrap } from '../styled-system/patterns';
+import { browseRecipes } from '../catalog/browse';
 import { useLocalPreference } from './local-preference';
-import { recipeHref, type RecipePhoto } from './recipe-presentation';
 import { servingCount } from '../catalog/shopping';
 import { patchShoppingList, useShoppingItems } from './shopping-store';
 import { ShoppingList } from './courses/shopping-list';
 import { RecipePanel } from './recipe-panel';
-import './catalog-appearance.css';
-
-export interface RecipeCard {
-  slug: string;
-  id: string | null;
-  title: string;
-  categorySlug: string | null;
-  servings: string;
-  photo: RecipePhoto | null;
-}
-
-export interface CatalogCategory { slug: string; name: string }
+import { CatalogCard, type RecipeCard } from './catalog-card';
+import { CatalogCategories, CatalogOption, CatalogSearch, type CatalogCategory } from './catalog-controls';
+import { button } from './ui/button-recipe';
+import { Button } from './ui/button';
 
 const pageSize = 20;
 
@@ -55,79 +48,93 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, c
   const visibleCategories = categories.filter(category => categoryCounts.has(category.slug) || category.slug === activeCategory)
     .sort((a, b) => (categoryCounts.get(b.slug) ?? 0) - (categoryCounts.get(a.slug) ?? 0));
   return (
-    <div className="original-catalog">
-      <div className="catalog-brand-row">
-        <h1><Image src="/logo.svg" width={45} height={45} alt="" unoptimized />My recipes</h1>
-        <div className="catalog-search">
-          <span className="material-icons-round" aria-hidden="true">search</span>
-          <input type="search" aria-label="Chercher une recette" placeholder="Chercher une recette"
-            autoComplete="off" value={search} onChange={event => {
-              setSearch(event.target.value);
-              setLimit(pageSize);
-            }} />
-        </div>
+    <>
+      <div className={stack({
+        direction: { base: 'column', sm: 'row' }, align: { base: 'flex-start', sm: 'center' },
+        gap: '1.35rem 0', justify: 'space-between', mt: '1.5rem',
+      })}>
+        <h1 data-has-header={isPrivate} className={hstack({
+          color: 'primary', fontWeight: '700', fontSize: { base: '1.5rem', xsm: '2rem', md: '2.3rem' }, gap: '0',
+          '&[data-has-header=true]': { display: { base: 'none', md: 'flex' } },
+        })}>
+          <Image src="/logo.svg" width={45} height={45} alt="" unoptimized
+            className={css({ mr: '1.5', w: { base: '2.2rem', xsm: '2.8rem' }, h: 'auto' })} />
+          My recipes
+        </h1>
+        <CatalogSearch search={search} withHeader={isPrivate} setSearch={value => {
+          setSearch(value);
+          setLimit(pageSize);
+        }} />
       </div>
-      <div className="catalog-count-row">
-        <h2 role="status">{isSearching
+      <div className={wrap({
+        gap: '0.5rem 1rem', justify: 'space-between', align: 'center',
+        m: { base: '1.875rem 0 1.125rem', sm: '4rem 0 0.95rem' },
+      })}>
+        <h2 role="status" className={css({ fontSize: { base: '2.5rem', md: '3.05rem' }, fontWeight: '600', color: 'text' })}>{isSearching
           ? `${results.length} ${results.length === 1 ? 'résultat' : 'résultats'}`
           : categoryName ? `${categoryName} (${results.length})` : `${results.length} ${results.length === 1 ? 'recette' : 'recettes'}`}</h2>
-        {canEdit && <Link href="/ajouter" className="catalog-add" aria-label="Ajouter une recette">+ Ajouter</Link>}
+        {canEdit && <Link href="/ajouter" className={button({ visual: 'outline', color: 'primary', size: 'sm' })}
+          aria-label="Ajouter une recette">+ Ajouter</Link>}
       </div>
-      {visibleCategories.length > 0 && <nav aria-label="Catégories de recettes" className="catalog-categories">
-        <Link href="/" aria-current={activeCategory === null ? 'page' : undefined}>Tout</Link>
-        {visibleCategories.map(category => (
-          <Link key={category.slug} href={categoryHref(category.slug)}
-            aria-current={activeCategory === category.slug ? 'page' : undefined}
-          >{category.name}</Link>
-        ))}
-      </nav>}
-      <div className="catalog-tools">
-        <button type="button" aria-label="Ordre aléatoire" aria-pressed={random} onClick={() => {
-          setSeed(Date.now());
-          setRandom(!random);
-        }}><span className="material-icons-round" aria-hidden="true">shuffle</span></button>
-        <button type="button" aria-label="Vue compacte" aria-pressed={compact} onClick={() => setCompact(!compact)}>
-          <span className="material-icons-round" aria-hidden="true">zoom_out</span>
-        </button>
+      {visibleCategories.length > 0 && <CatalogCategories categories={visibleCategories} active={activeCategory} />}
+      <div className={flex({ justify: 'center', m: '1.6rem 0 1rem' })}>
+        <div className={flex({
+          align: 'center', gap: { base: '0 0.6rem', sm: '0 0.8rem' }, bg: 'white',
+          rounded: 'full', p: { base: '0.2rem 0.6rem', sm: '0.4rem 0.8rem' },
+        })}>
+          <CatalogOption label="Ordre aléatoire" icon="shuffle" active={random} toggle={() => {
+            setSeed(Date.now());
+            setRandom(!random);
+          }} />
+          <CatalogOption label="Vue compacte" icon="zoom_out" active={compact} toggle={() => setCompact(!compact)} />
+        </div>
       </div>
-      {results.length === 0 && <p>{isSearching ? 'Aucune recette ne correspond à la recherche.' : 'Aucune recette à afficher.'}</p>}
-      <ul className={compact ? 'recipe-list recipe-list--compact' : 'recipe-list'}>
+      {results.length === 0 && (
+        <div className={flex({ direction: 'column', align: 'center', mt: '3rem', gap: '1rem' })}>
+          <Image src={isSearching ? '/undraw-lost-online.svg' : '/undraw-empty.svg'} alt="" width={260} height={180}
+            className={css({ w: '16.25rem', maxW: '100%', h: 'auto' })} unoptimized />
+          <p role="status" className={css({ fontSize: 'text', color: 'text' })}>
+            {isSearching ? 'Aucun résultat ne correspond à votre recherche' : 'Aucune recette à afficher'}
+          </p>
+        </div>
+      )}
+      <ul data-zoom-out={compact} className={grid({
+        gridTemplateColumns: {
+          base: 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))',
+          xsm: 'repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr))',
+        },
+        gap: '2.19rem',
+        '&[data-zoom-out=true]': {
+          gridTemplateColumns: {
+            base: 'repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr))',
+            xsm: 'repeat(auto-fit, minmax(min(100%, 10.75rem), 1fr))',
+          },
+          gap: '1rem',
+        },
+      })}>
         {ordered.slice(0, limit).map(recipe => {
           const id = recipe.id;
-          const inList = shoppingItems.some(item => item.id === id);
-          const viaCategory = !isSearching && activeCategory
-            ? `?categorie=${encodeURIComponent(activeCategory)}`
-            : '';
           return (
-            <li className="catalog-card" key={recipe.slug}>
-              {id && !compact && <button className="catalog-card-shopping" type="button" aria-pressed={inList}
-                aria-label={`${inList ? 'Retirer de' : 'Ajouter à'} la liste de courses · ${recipe.title}`}
-                onClick={() => patchShoppingList(items => items.some(item => item.id === id)
+            <CatalogCard key={recipe.slug} recipe={recipe} compact={compact}
+              inList={shoppingItems.some(item => item.id === id)} category={isSearching ? null : activeCategory}
+              toggle={() => {
+                if (!id) return;
+                patchShoppingList(items => items.some(item => item.id === id)
                   ? items.filter(item => item.id !== id)
-                  : [...items, { id, servingsNb: servingCount(recipe.servings) ?? 0 }])}>
-                <span className="material-icons-round" aria-hidden="true">{inList ? 'delete_outline' : 'post_add'}</span>
-              </button>}
-              <Link className="catalog-card-link" href={recipeHref(recipe.slug) + viaCategory}
-                aria-label={`Voir la recette ${recipe.title}`}>
-                {recipe.photo
-                  ? <Image src={recipe.photo.src} alt="" fill sizes="(max-width: 450px) 100vw, 33vw"
-                      unoptimized={recipe.photo.private} />
-                  : <span className="material-icons-round catalog-card-placeholder" aria-hidden="true">image</span>}
-                <span className="catalog-card-title">{recipe.title}</span>
-              </Link>
-            </li>
+                  : [...items, { id, servingsNb: servingCount(recipe.servings) ?? 0 }]);
+              }} />
           );
         })}
       </ul>
       {limit < ordered.length && (
-        <button type="button" className="catalog-more" onClick={() => setLimit(count => count + pageSize)}>
+        <Button type="button" visual="outline" mt="1rem" onClick={() => setLimit(count => count + pageSize)}>
           Voir plus de recettes
-        </button>
+        </Button>
       )}
       {isPrivate && <RecipePanel title="Liste de courses" shopping
         trigger={<Image src="/list-icon.svg" alt="" width={32} height={32} unoptimized />}>
         <ShoppingList />
       </RecipePanel>}
-    </div>
+    </>
   );
 }

@@ -10,7 +10,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-a { color: inherit; }
+a:where(:not(.panda-ui *)) { color: inherit; }
 :is(a, button, input, select, summary, textarea):focus-visible {
   outline: 3px solid #9b4204;
   outline-offset: 3px;
@@ -57,8 +57,6 @@ h2:where(:not(.editor-stage-title, .panda-ui *)) {
 h1:where(:not(.panda-ui *)) { margin-bottom: 1.5rem; font-size: clamp(2.5rem, 7vw, 4.75rem); }
 h2:where(:not(.editor-stage-title, .panda-ui *)) { font-size: clamp(1.8rem, 4vw, 2.75rem); }
 
-.recipe-list { display: grid; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
-
 .catalog-search { display: grid; gap: .35rem; max-width: 24rem; }
 .catalog-search input {
   padding: .6rem .75rem;
@@ -67,16 +65,13 @@ h2:where(:not(.editor-stage-title, .panda-ui *)) { font-size: clamp(1.8rem, 4vw,
   background: #fffdf8;
   font: inherit;
 }
-.catalog-categories, .catalog-tools, .servings-control {
+.servings-control {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .75rem;
   margin-block: 1rem;
 }
-.catalog-categories a[aria-current="page"] { color: #933f27; font-weight: 700; }
-.catalog-tools button[aria-pressed="true"] { background: #eee2d5; font-weight: 700; }
-.catalog-more { margin-top: 1rem; }
 .shopping-recipes { list-style: none; padding: 0; }
 .shopping-recipes li { border-bottom: 1px solid #dfdacd; padding-block: 1rem; }
 
