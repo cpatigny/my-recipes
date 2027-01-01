@@ -65,15 +65,20 @@ h2:where(:not(.editor-stage-title, .panda-ui *)) { font-size: clamp(1.8rem, 4vw,
   background: #fffdf8;
   font: inherit;
 }
-.servings-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .75rem;
-  margin-block: 1rem;
+.content:has(> .original-recipe) { padding: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .recipe-panel[open] { animation: recipe-panel-open 200ms ease-out; }
+  .recipe-panel[open]::backdrop { animation: recipe-panel-backdrop 200ms ease-out; }
 }
-.shopping-recipes { list-style: none; padding: 0; }
-.shopping-recipes li { border-bottom: 1px solid #dfdacd; padding-block: 1rem; }
+
+@keyframes recipe-panel-open {
+  from { transform: scale(0); opacity: 0; }
+}
+
+@keyframes recipe-panel-backdrop {
+  from { opacity: 0; }
+}
 
 .recipe-meta { margin: 0 0 .65rem; color: #616753; font-size: .9rem; }
 

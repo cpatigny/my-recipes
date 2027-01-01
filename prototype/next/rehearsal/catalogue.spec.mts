@@ -278,7 +278,7 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.goto('/');
   await page.getByRole('button', { name: 'Ouvrir la liste de courses' }).click();
   const shopping = page.getByRole('dialog', { name: 'Liste de courses' });
-  await expect(shopping.getByText('Ta liste de courses est vide.')).toBeVisible();
+  await expect(shopping.getByText('Vous n’avez aucune recette dans votre liste de courses')).toBeVisible();
   const closeShopping = shopping.getByRole('button', { name: 'Fermer la liste de courses' });
   await closeShopping.hover();
   await expect(closeShopping).toHaveCSS('color', 'rgba(255, 255, 255, 0.6)');
@@ -289,12 +289,13 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.goto('/courses');
   await page.reload();
   await expect(page.getByRole('link', { name: 'Carottes rôties au tahini' })).toBeVisible();
-  await page.getByRole('button', { name: 'Ingrédients', exact: true }).click();
+  await page.getByRole('tab', { name: 'Ingrédients', exact: true }).click();
   const shoppingCarrots = page.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' });
-  await shoppingCarrots.check();
-  await page.getByRole('button', { name: 'Recettes', exact: true }).click();
+  await page.locator('label').filter({ has: shoppingCarrots }).click();
+  await expect(shoppingCarrots).toBeChecked();
+  await page.getByRole('tab', { name: 'Recettes', exact: true }).click();
   await expect(shoppingCarrots).toHaveCount(0);
-  await page.getByRole('button', { name: 'Ingrédients', exact: true }).click();
+  await page.getByRole('tab', { name: 'Recettes', exact: true }).press('ArrowRight');
   await expect(shoppingCarrots).toBeChecked();
 
   for (const route of ['/admin', '/ajouter', '/modifier/carottes-roties-au-tahini', '/unit%C3%A9s']) {
