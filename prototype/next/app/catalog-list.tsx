@@ -8,6 +8,8 @@ import { useLocalPreference } from './local-preference';
 import { recipeHref, type RecipePhoto } from './recipe-presentation';
 import { servingCount } from '../catalog/shopping';
 import { patchShoppingList, useShoppingItems } from './shopping-store';
+import { ShoppingList } from './courses/shopping-list';
+import { RecipePanel } from './recipe-panel';
 import './catalog-appearance.css';
 
 export interface RecipeCard {
@@ -122,9 +124,10 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, c
           Voir plus de recettes
         </button>
       )}
-      {isPrivate && <Link href="/courses" className="catalog-shopping" aria-label="Ouvrir la liste de courses">
-        <Image src="/list-icon.svg" alt="" width={32} height={32} unoptimized />
-      </Link>}
+      {isPrivate && <RecipePanel title="Liste de courses" shopping
+        trigger={<Image src="/list-icon.svg" alt="" width={32} height={32} unoptimized />}>
+        <ShoppingList />
+      </RecipePanel>}
     </div>
   );
 }

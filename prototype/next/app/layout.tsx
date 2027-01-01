@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { usesNeonCatalog } from '../server/catalog-mode';
 import { RegisterWorker } from './register-worker';
 import './styles.css';
+import './recipe-appearance.css';
 
 export const metadata: Metadata = {
   title: { default: 'MyRecipes', template: '%s | MyRecipes' },
