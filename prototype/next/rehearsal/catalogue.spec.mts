@@ -32,6 +32,7 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   const photoInput = page.getByLabel('Photo (1 Mo maximum)');
   await photoInput.setInputFiles({ name: 'photo-fictive.png', mimeType: 'image/png', buffer: photo });
   const next = page.getByRole('button', { name: 'Suivant' });
+  await expect(next).toHaveCSS('margin-left', /^(?!0px$)\d/);
   await next.click();
   await expect(ingredients).toHaveAttribute('aria-current', 'step');
   await information.click();
@@ -102,6 +103,13 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await expect(page.getByRole('heading', { name: 'My recipes', exact: true })).toBeVisible();
   await expect(card).toHaveCSS('height', '350px');
   await page.setViewportSize({ width: 393, height: 851 });
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'My recipes', exact: true })).toBeVisible();
+  const menu = page.getByLabel('Menu du carnet');
+  await menu.click();
+  await expect(page.getByRole('link', { name: 'Mon compte' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Catégories', exact: true })).toHaveCount(0);
+  await menu.click();
   await expect(card).toHaveCSS('height', '250px');
   await page.getByRole('button', { name: 'Vue compacte' }).click();
   await expect(card).toHaveCSS('height', '120px');
@@ -109,6 +117,7 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await page.getByLabel('Chercher une recette').fill('carottes');
   await expect(page.getByRole('link', { name: 'Voir la recette Bouillon minute' })).toHaveCount(0);
   await card.click();
+  await expect(page.locator('.site-header')).toBeHidden();
   await expect(page.locator('article img')).toHaveJSProperty('complete', true);
   await expect.poll(() => page.locator('article img').evaluate(image => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);

@@ -2,9 +2,30 @@
 .original-catalog {
   max-width: 56rem;
   margin: 0 auto;
-  padding: 0 1.5625rem 4rem;
+  padding: 0 1.5625rem;
 }
-.content:has(> .original-catalog) { padding: 1.5rem 0 0; }
+.content:has(> .catalog-screen) { padding: 5.75rem 0 0; }
+.catalog-screen .admin-header-content { padding-inline: 1.5625rem; }
+.catalog-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  max-width: 50rem;
+  margin: 1.5rem auto 2rem;
+  margin-inline: max(1.5625rem, calc((100% - 50rem) / 2));
+  padding: 1rem 2rem;
+  border-radius: 1.125rem;
+  background: #f9802c;
+  color: white;
+}
+.catalog-footer p { margin: 0; }
+.catalog-footer .recipe-link {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+}
 .catalog-brand-row, .catalog-count-row {
   display: flex;
   flex-wrap: wrap;
@@ -21,6 +42,16 @@
   font-size: 1.5rem;
 }
 .original-catalog h1 img { width: 2.2rem; height: auto; }
+@media (max-width: 47.999rem) {
+  .catalog-screen .catalog-brand-row h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
 .original-catalog .catalog-search { display: block; position: relative; width: 100%; max-width: none; }
 .original-catalog .catalog-search span {
   position: absolute;
@@ -130,7 +161,10 @@
 @media (hover: none) and (pointer: coarse) {
   .original-catalog .catalog-categories { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 }
-@media (min-width: 400px) { .original-catalog { padding-inline: 2.1875rem; } }
+@media (min-width: 400px) {
+  .original-catalog { padding-inline: 2.1875rem; }
+  .catalog-footer { margin-inline: max(2.1875rem, calc((100% - 50rem) / 2)); }
+}
 @media (min-width: 450px) {
   .original-catalog h1 { font-size: 1.8rem; }
   .original-catalog h1 img { width: 2.8rem; }
@@ -141,7 +175,15 @@
   .recipe-list--compact .catalog-card-link { height: 10.5rem; }
   .recipe-list--compact .catalog-card-title { font-size: 1rem; }
 }
-@media (min-width: 500px) { .original-catalog { padding-inline: 3rem; } }
+@media (min-width: 500px) {
+  .original-catalog { padding-inline: 3rem; }
+  .catalog-footer { margin-inline: max(3rem, calc((100% - 50rem) / 2)); }
+}
+@media (min-width: 48rem) {
+  .catalog-screen .admin-header-content { padding-inline: 3rem; }
+  .catalog-screen .catalog-count-row { margin-top: 4.5rem; }
+  .catalog-footer { margin-top: 3.125rem; padding: 1.95rem 3.25rem; }
+}
 @media (min-width: 640px) {
   .original-catalog .catalog-search { max-width: 40%; }
   .catalog-count-row { margin: 4rem 0 .95rem; }
