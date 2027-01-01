@@ -9,7 +9,7 @@ import { createRecipeRepository } from '../server/recipe-repository.ts';
 import { prepareFirebaseImport } from './prepare-firebase-import.ts';
 
 async function loadDemoSnapshot() {
-  const fixture = new URL('../../../firebase/recipes.demo.json', import.meta.url);
+  const fixture = new URL('./recipes.demo.json', import.meta.url);
   return JSON.parse(await readFile(fixture, 'utf8'));
 }
 

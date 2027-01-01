@@ -1,44 +1,124 @@
-﻿# MyRecipes
+# MyRecipes
 
-MyRecipes est un carnet de recettes React qui utilise Firebase Auth, Realtime Database et Storage.
+Carnet de recettes public avec recherche, fiches, portions et liste de courses. Un compte administrateur gère les recettes et les photos. L’application utilise Next.js, Panda CSS, Prisma 7, PostgreSQL, Neon Auth et un bucket privé Neon Object Storage.
 
-## Démarrer en local
+## Vérifier en local
 
-Installe Node.js 24, Firebase CLI 16.0.1 et Java 25 pour utiliser les mêmes versions que la CI.
-
-Sous Windows, place le dossier `bin` du JDK avant le raccourci Oracle `javapath` dans le `PATH`. Si le raccourci lance Java à la place du CLI, l’émulateur Database peut conserver le port 19000 après l’arrêt.
+Depuis la racine du dépôt avec Node 24.
 
 ```sh
 npm ci
-npm run dev:firebase
+npm run essai
 ```
 
-Cette commande démarre les trois émulateurs du projet fictif `demo-my-recipes`, crée le compte local et ajoute deux recettes de démonstration. Ouvre l’adresse affichée par Vite, généralement `http://localhost:5173`. L’interface des émulateurs est accessible à `http://127.0.0.1:19401`. Les données sont temporaires et recréées à chaque démarrage.
+Ouvre [le carnet d’essai](http://127.0.0.1:15371/connexion). Connecte-toi avec `admin@example.test` et le mot de passe fictif `recettes-locales`. Tu peux consulter les recettes, utiliser la liste de courses et essayer l’ajout, la modification et la suppression d’une recette avec photo. Les recettes et photos d’essai sont réinitialisées au redémarrage. La liste de courses reste stockée dans ton navigateur.
 
-Pour te connecter à l’administration locale, utilise `admin@example.com` avec le mot de passe `password`. Ce compte est fourni pour les émulateurs.
-
-`npm run test:unit` lance les tests unitaires et de composants sans démarrer Firebase. `npm run test:firebase` lance aussi les tests d’intégration sur une instance locale neuve. Arrête d’abord la session de développement si elle occupe les ports des émulateurs.
-
-Pour les parcours navigateur, installe Chromium avec `npx playwright install chromium`, puis lance `npm run test:e2e`. La commande démarre ses propres émulateurs et un serveur Vite local. GitHub Actions exécute le lint, le build et les deux suites sur les pull requests et sur les branches `main` et `modernisation`. Le workflow utilise Firebase CLI 16.0.1 avec Java 25.
-
-Pour démarrer les services dans deux terminaux, lance cette commande dans le premier.
+La commande lance une base PostgreSQL en mémoire et simule les services Auth et stockage sur la machine. Elle charge exclusivement les données fictives du dépôt. Les parcours navigateur tournent contre un essai séparé.
 
 ```sh
-firebase emulators:start --config firebase.emulators.json --project demo-my-recipes --only auth,database,storage
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Dans le second, exécute `npm run firebase:seed`, puis `npm run dev`. Ces commandes fonctionnent sans connexion à un compte Firebase. `npm run build` et `npm run preview` utilisent également les émulateurs en local.
+Pour ouvrir la démo publique de l’interface et lancer les vérifications rapides.
 
-## Déploiement Netlify
+```sh
+npm run dev
+npm run lint
+npm test
+npm run build
+```
 
-Renseigne les valeurs du SDK Web de l’application Firebase dans les variables Netlify suivantes, avec une portée limitée au **contexte Production** et disponibles pendant le build.
+Le serveur de développement affiche son adresse, généralement `http://localhost:3000`.
 
-- `FIREBASE_WEB_API_KEY`
-- `FIREBASE_WEB_AUTH_DOMAIN`
-- `FIREBASE_WEB_DATABASE_URL`
-- `FIREBASE_WEB_PROJECT_ID`
-- `FIREBASE_WEB_STORAGE_BUCKET`
-- `FIREBASE_WEB_MESSAGING_SENDER_ID`
-- `FIREBASE_WEB_APP_ID`
+Panda CSS génère `styled-system` à l’installation. Le thème est défini dans `panda-theme.mjs`.
 
-Le build s’arrête si une valeur de production manque ou si Netlify demande une preview ou un build de branche. Les règles présentes sous `firebase/` servent aux émulateurs. Netlify publie uniquement les fichiers du frontend dans `dist`.
+## Données et photos
+
+`npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que l’autorisation et la génération d’un lien temporaire pour une photo.
+
+Pour préparer l’intégration, utilise la branche Neon `test` et un bucket privé sur cette branche. Depuis la racine du dépôt, renseigne `DIRECT_URL` dans `.env.local` avec l’URI directe de la branche `test`, sans pooler. Applique les migrations avec Prisma ORM 7.
+
+```sh
+npm run db:migrate
+npm run db:status
+```
+
+Prisma conserve les migrations appliquées dans PostgreSQL. `prisma/schema.prisma` décrit les tables et leurs relations. Les fichiers de `prisma/migrations` conservent aussi la fonction transactionnelle d’enregistrement des recettes et la contrainte sur les clés des photos. Le build Netlify génère le client, tandis que `db:migrate` reste une étape de déploiement explicite. Pour un essai d’import Firebase, laisse la base vide après les migrations. Charge `db/demo.sql` avec `psql` uniquement si tu souhaites un jeu fictif sur cette base. [Migrations Prisma ORM 7](https://www.prisma.io/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate)
+
+Le client Prisma côté serveur utilise `DATABASE_URL`, l’URI Neon avec pooler. Le stockage utilise `NEON_PHOTO_ENDPOINT`, `NEON_PHOTO_REGION`, `NEON_PHOTO_READ_KEY_ID`, `NEON_PHOTO_READ_SECRET` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
+
+Dans Netlify, les [fonctions réservent les variables de région et d’identification AWS](https://docs.netlify.com/build/functions/environment-variables/). Utilise les noms ci-dessous dans le contexte Production uniquement.
+
+| Variable Netlify | Valeur dans Neon |
+| --- | --- |
+| `NEON_PHOTO_ENDPOINT` | `AWS_ENDPOINT_URL_S3` |
+| `NEON_PHOTO_REGION` | `AWS_REGION` |
+| `NEON_PHOTO_BUCKET` | Nom du bucket privé |
+| `NEON_PHOTO_READ_KEY_ID` et `NEON_PHOTO_READ_SECRET` | `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` de la clé de lecture |
+| `NEON_PHOTO_WRITE_KEY_ID` et `NEON_PHOTO_WRITE_SECRET` | Même paire pour la clé d’écriture distincte |
+
+Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste, les fiches et les courses utilisent Neon et sont accessibles sans compte. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
+
+Les photos des recettes sont servies par `/recette/:slug/photo`. Cette route publique retrouve la clé de la photo associée à la recette puis redirige vers un lien valable deux minutes. Le bucket reste privé. Le navigateur charge la photo directement, avec l’optimisation et la mise en cache partagée de Next.js désactivées pour cette route. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files)
+
+Le compte admin peut ajouter et modifier une recette dans le catalogue Neon. Le serveur enregistre la recette, les groupes, les ingrédients et les étapes dans une seule transaction. Une modification faite depuis un ancien formulaire est refusée pour préserver les changements enregistrés depuis son ouverture. Pour les nouveaux fichiers, configure `NEON_PHOTO_WRITE_KEY_ID` et `NEON_PHOTO_WRITE_SECRET` avec une clé d’écriture distincte. Les photos de 1 Mo maximum sont encodées en WebP. Les anciens objets restent dans le bucket après un remplacement ou un retrait.
+
+La liste de courses conserve la clé `shopping-list` et les identifiants de recette de la version Firebase. Elle se retrouve lors d’une bascule sur le même domaine et dans le même navigateur. Un site Netlify de test a son propre stockage local. Les portions chiffrées ajustent les quantités de la fiche et de la liste de courses. Les portions libres comme « 2 à 3 » restent affichées telles quelles.
+
+L’administration permet de créer, modifier et supprimer les entrées du catalogue. Retirer une catégorie laisse ses recettes sans catégorie. Avant de retirer un ingrédient ou une unité déjà utilisés, modifie les recettes concernées. La suppression d’une recette retire sa fiche et l’accès à sa photo depuis le carnet. L’objet privé reste dans le bucket.
+
+## Connexion du compte administrateur
+
+Sur la branche Neon cible, active Managed Better Auth et la connexion par e-mail et mot de passe. Désactive l’inscription publique dans les paramètres Neon et crée le compte directement via le point d’accès de gestion `POST /projects/{project_id}/branches/{branch_id}/auth/users`. Récupère l’identifiant du compte créé. [Configuration et gestion des comptes Neon](https://neon.com/docs/auth/guides/manage-auth-api)
+
+Ajoute l’origine exacte de l’application, protocole compris, aux domaines autorisés de cette branche. Autorise localhost sur l’environnement de développement si tu testes depuis ta machine. [Domaines autorisés par Neon Auth](https://neon.com/docs/auth/guides/configure-domains)
+
+Définis ces variables côté serveur dans `.env.local` pour le développement ou dans les paramètres de l’environnement Netlify correspondant.
+
+| Variable | Valeur |
+| --- | --- |
+| `NEON_AUTH_BASE_URL` | URL Auth de la branche Neon |
+| `NEON_AUTH_COOKIE_SECRET` | Secret aléatoire propre à cet environnement, à générer avec `openssl rand -base64 32` |
+| `NEON_ADMIN_USER_ID` | Identifiant du compte créé sur cette branche |
+
+Seul le compte dont l’identifiant correspond à `NEON_ADMIN_USER_ID` peut utiliser les écrans d’administration et modifier le contenu du carnet.
+
+Teste la connexion par `/connexion`, l’accès direct à `/admin` et la déconnexion depuis `/compte`. Les pages et actions serveur d’administration vérifient la session à chaque accès. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
+
+## Préparation de l’import Firebase
+
+L’import travaille à partir de deux copies locales. Utilise le JSON exporté à la racine de Realtime Database et le dossier contenant les fichiers de `recipe-images/` dans Firebase Storage. Conserve les noms d’origine, y compris les espaces et les accents, et garde ces fichiers hors du dépôt. [Exporter Realtime Database en JSON](https://firebase.google.com/docs/database/manage-data-console)
+
+Depuis la racine du dépôt avec Node 24, exécute la commande suivante en indiquant les chemins des copies locales.
+
+```sh
+npm run import:firebase -- "/chemin/snapshot.json" "/chemin/recipe-images"
+```
+
+Le script valide les références et le chargement du SQL dans PostgreSQL en mémoire. Il affiche ensuite les décomptes et l’emplacement d’un dossier temporaire contenant `import.sql`, les photos sous `objects/recipes/` et `manifest.json`. Le manifeste associe chaque photo à son nom Firebase, sa clé Neon et son empreinte SHA-256. Les identifiants et slugs sont conservés. Les photos JPEG, PNG, WebP et AVIF sont copiées octet pour octet. Une photo absente, un format non pris en charge ou une référence orpheline interrompt la préparation. Le compte Firebase est recréé séparément dans Neon Auth.
+
+Pour la répétition sur Neon, utilise un bucket privé et une base de test vide après `npm run db:migrate`. Configure un remote rclone `neon-test` avec des identifiants de lecture et d’écriture limités à cet environnement. Depuis le dossier de l’import préparé, si le manifeste contient des photos, copie-les et vérifie leur contenu avant de charger le SQL. [Configurer rclone pour Neon](https://neon.com/docs/storage/rclone)
+
+```sh
+rclone copy --immutable objects "neon-test:$NEON_IMPORT_PHOTO_BUCKET"
+rclone check --download --one-way objects "neon-test:$NEON_IMPORT_PHOTO_BUCKET"
+```
+
+Une fois la copie vérifiée, utilise une URI qui pointe vers la base de test. L’insertion s’effectue dans une seule transaction et refuse toute table de recettes déjà remplie. Compare les décomptes `INSERT` affichés par `psql` aux valeurs non nulles du manifeste.
+
+```sh
+psql -X "$NEON_IMPORT_DATABASE_URL" -v ON_ERROR_STOP=1 -f import.sql
+```
+
+Utilise un nouvel environnement vide pour rejouer l’import depuis une autre sauvegarde. Garde le SQL et le manifeste dans le dossier privé de la sauvegarde.
+
+## Déployer sur Netlify
+
+Déploie la branche `main` depuis la racine du dépôt. Laisse **Base directory** et **Package directory** vides. Le fichier `netlify.toml` fixe Node 24, la commande `npm run build` et le dossier de publication `.next`. Il active l’[adaptateur Next.js de Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/). Le routage passe par Next.js, sans redirection globale vers `index.html`.
+
+Réserve les variables de la base réelle au contexte Production. Les prévisualisations sans configuration utilisent la démo. Ne configure pas `DIRECT_URL` sur Netlify. Les migrations Prisma et l’import restent indépendants du déploiement. Ne rejoue pas l’import sur une base remplie.
+
+Avant la bascule, suspends les modifications du carnet et conserve la sauvegarde et le dernier déploiement fonctionnel. Vérifie le chargement du catalogue, une fiche ouverte par son URL, les photos et le panier en navigation anonyme. Vérifie ensuite la connexion de l’administrateur et la déconnexion. En cas de retour à l’ancien déploiement, réconcilie les éventuelles modifications faites depuis la bascule avant de reprendre les saisies.
+
+Le carnet installé conserve son manifeste et la route `/sw.js` sur le domaine existant. Après la bascule, ce service worker remplace l’ancien worker Vite et retire uniquement le cache de précalcul Workbox du site. Les recettes demandent une connexion Internet. Lors du test Netlify, vérifie aussi l’ajout au menu d’accueil du téléphone. Lors de la bascule, rouvre le carnet installé une fois en ligne et vérifie que le panier est toujours là. [Installer une application Next.js](https://nextjs.org/docs/app/guides/progressive-web-apps), [Identifiant d’un manifeste web](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/id)

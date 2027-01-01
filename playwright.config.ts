@@ -1,21 +1,25 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 
-const port = 15173;
+const port = 15372;
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
-  testDir: './tests/e2e',
-  forbidOnly: !!process.env.CI,
+  testDir: './rehearsal',
+  testMatch: '**/*.spec.mts',
+  workers: 1,
+  timeout: 60000,
+  expect: { timeout: 10000 },
+  reporter: 'line',
   use: {
-    ...devices['Desktop Chrome'],
     baseURL,
-    locale: 'fr-FR',
-    serviceWorkers: 'block',
+    browserName: 'chromium',
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
-    url: baseURL,
+    env: { MYRECIPES_PLAYWRIGHT: '1' },
+    command: `npm run essai -- --port ${port}`,
+    url: `${baseURL}/connexion`,
     reuseExistingServer: false,
+    timeout: 120000,
   },
 });

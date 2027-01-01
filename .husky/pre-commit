@@ -1,1 +1,1 @@
-npm run lint && npm run test:unit && npx tsc
+npm run lint && npm test && npx tsc --noEmit
