@@ -23,11 +23,20 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(page).toHaveURL('/admin');
   await page.getByRole('link', { name: 'Ajouter une recette' }).click();
   await expect(page).toHaveURL('/ajouter');
+  const progress = page.getByRole('list', { name: 'Étapes de la recette' });
+  const information = progress.getByRole('button', { name: 'Informations' });
+  const ingredients = progress.getByRole('button', { name: 'Ingrédients' });
+  await expect(information).toHaveAttribute('aria-current', 'step');
+  await expect(ingredients).toBeDisabled();
   await page.getByLabel('Titre').fill(title);
   const photoInput = page.getByLabel('Photo (1 Mo maximum)');
   await photoInput.setInputFiles({ name: 'photo-fictive.png', mimeType: 'image/png', buffer: photo });
   const next = page.getByRole('button', { name: 'Suivant' });
   await next.click();
+  await expect(ingredients).toHaveAttribute('aria-current', 'step');
+  await information.click();
+  await expect(page.getByLabel('Titre')).toHaveValue(title);
+  await ingredients.click();
   await page.getByLabel('Nombre de portions').fill('2');
   await page.getByLabel('Unité des portions').fill('personnes');
   await page.getByRole('button', { name: 'Ajouter un ingrédient' }).click();
@@ -58,6 +67,30 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(page).toHaveURL('/');
   expect((await page.request.get(`/recette/${slug}`)).status()).toBe(404);
   expect((await page.request.get(`/recette/${slug}/photo`)).status()).toBe(404);
+});
+
+test('un admin gère les catégories depuis le menu mobile', async ({ page }) => {
+  const name = `Catégorie essai ${randomUUID().slice(0, 8)}`;
+  const updatedName = `${name} modifiée`;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await submitLogin(page, accounts[0].email);
+  await expect(page).toHaveURL('/admin');
+  await page.getByLabel('Menu d’administration').click();
+  await page.getByRole('link', { name: 'Catégories' }).click();
+  await expect(page).toHaveURL('/categories');
+  const add = page.getByRole('region', { name: 'Ajouter une catégorie' });
+  await add.getByLabel('Nom', { exact: true }).fill(name);
+  await add.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(add.getByRole('status')).toHaveText('Enregistré.');
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill(name);
+  const entry = page.getByRole('listitem').filter({ hasText: name });
+  await entry.getByText(name, { exact: true }).click();
+  await entry.getByLabel('Nom', { exact: true }).fill(updatedName);
+  await entry.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(entry.getByText(updatedName, { exact: true })).toBeVisible();
+  await entry.getByRole('button', { name: `Supprimer ${updatedName}` }).click();
+  await entry.getByRole('button', { name: 'Confirmer la suppression' }).click();
+  await expect(entry).toHaveCount(0);
 });
 
 test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’administration', async ({ page }) => {

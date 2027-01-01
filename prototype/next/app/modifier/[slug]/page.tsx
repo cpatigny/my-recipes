@@ -7,6 +7,7 @@ import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { saveRecipe } from '../../ajouter/actions';
 import { RecipeEditor } from '../../recipe-editor';
 import { catalogPhoto } from '../../recipe-presentation';
+import { EditorHeading } from '../../editor-heading';
 
 export const metadata: Metadata = { title: 'Modifier la recette' };
 
@@ -20,8 +21,8 @@ export default async function EditRecipePage({ params }: PageProps<'/modifier/[s
   if (!recipe) notFound();
 
   return (
-    <>
-      <h1>Modifier la recette</h1>
+    <div className="admin-screen editor-screen">
+      <EditorHeading title="Modifier la recette" back={`/recette/${encodeURIComponent(recipe.slug)}`} />
       <RecipeEditor
         key={recipe.id}
         options={options}
@@ -48,6 +49,6 @@ export default async function EditRecipePage({ params }: PageProps<'/modifier/[s
           removePhoto: false,
         }}
       />
-    </>
+    </div>
   );
 }

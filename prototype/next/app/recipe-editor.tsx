@@ -47,18 +47,23 @@ function RowActions({ index, total, name, move, remove }: {
   );
 }
 
-function Preview({ draft, options }: { draft: RecipeDraft; options: EditorOptions }) {
+function Preview({ draft, options, photo }: { draft: RecipeDraft; options: EditorOptions; photo?: string }) {
   const sections = [{ id: '', name: 'Sans groupe' }, ...draft.groups];
+  const category = options.categories.find(value => value.id === draft.categoryId);
   return (
-    <>
+    <section className="admin-block editor-preview">
       <h3>{draft.title}</h3>
+      {photo && <Image src={photo} alt="Aperçu de la photo" width={960} height={720} className="detail-image" unoptimized />}
+      {draft.cookTime && <p>Temps de cuisson <strong>{draft.cookTime} min</strong></p>}
+      {category && <p>Catégorie {category.name}</p>}
+      <h4>Ingrédients</h4>
       <p>{draft.servings} {draft.servingsUnit}</p>
       {sections.map(group => {
         const ingredients = draft.ingredients.filter(item => item.groupId === group.id);
         if (!ingredients.length) return null;
         return (
           <section key={group.id}>
-            {group.id && <h4>{group.name}</h4>}
+            {group.id && <h5>{group.name}</h5>}
             <ul>
               {ingredients.map(item => {
                 const quantity = Number(item.quantity.replace(',', '.'));
@@ -73,18 +78,20 @@ function Preview({ draft, options }: { draft: RecipeDraft; options: EditorOption
           </section>
         );
       })}
+      <h4>Préparation</h4>
       <ol>
         {draft.steps.map(item => (
           <li key={item.id}><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{item.content}</ReactMarkdown></li>
         ))}
       </ol>
-    </>
+    </section>
   );
 }
 
 export function RecipeEditor({ options, action, initial, currentPhoto }: Props) {
   const [draft, setDraft] = useState(initial ?? blankDraft);
   const [step, setStep] = useState(0);
+  const [reachedStep, setReachedStep] = useState(0);
   const [slugEdited, setSlugEdited] = useState(Boolean(initial));
   const [validation, setValidation] = useState('');
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
@@ -102,6 +109,11 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
 
   const previewPhoto = photo?.url ?? (draft.removePhoto ? undefined : currentPhoto);
 
+  function goToStage(index: number) {
+    setValidation('');
+    setStep(index);
+  }
+
   function next() {
     const result = stageSchemas[step]?.safeParse(draft);
     if (step === 0 && photo && photo.file.size > 1024 * 1024) {
@@ -109,8 +121,8 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
     } else if (result && !result.success) {
       setValidation(result.error.issues[0]?.message ?? 'Complète cette étape.');
     } else {
-      setValidation('');
-      setStep(step + 1);
+      setReachedStep(Math.max(reachedStep, step + 1));
+      goToStage(step + 1);
     }
   }
 
@@ -125,7 +137,18 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
       }
     }}>
       <input type="hidden" name="draft" value={JSON.stringify(draft)} />
-      <p className="recipe-meta">Étape {step + 1} sur {stages.length}</p>
+      <ol className="editor-progress" aria-label="Étapes de la recette">
+        {stages.map((stage, index) => (
+          <li key={stage} data-completed={index < reachedStep}>
+            <button type="button" aria-label={stage} aria-current={index === step ? 'step' : undefined}
+              disabled={pending || index === step || index > reachedStep || index > step + 1}
+              onClick={() => index > step ? next() : goToStage(index)}>
+              <span className="editor-step-number">{index + 1}</span>
+              <span className="editor-step-label">{stage}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
       <h2 ref={stageHeading} tabIndex={-1}>{stages[step]}</h2>
       <div hidden={step !== 0}>
         <label>Titre
@@ -140,6 +163,17 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
             patch({ slug: event.target.value });
           }} />
         </label>
+        <label>Photo (1 Mo maximum)
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => {
+            const file = event.target.files?.[0];
+            setPhoto(file ? { file, url: URL.createObjectURL(file) } : null);
+          }} />
+        </label>
+        {previewPhoto && <Image src={previewPhoto} alt="Photo sélectionnée" width={960} height={720} className="editor-photo" unoptimized />}
+        {currentPhoto && <label className="checkbox-field">
+          <input type="checkbox" checked={draft.removePhoto} onChange={event => patch({ removePhoto: event.target.checked })} />
+          Retirer la photo actuelle
+        </label>}
         <label>Catégorie
           <select value={draft.categoryId} onChange={event => patch({ categoryId: event.target.value })}>
             <option value="">Sans catégorie</option>
@@ -149,16 +183,6 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
         <label>Temps de cuisson (en minutes)
           <input inputMode="numeric" value={draft.cookTime} onChange={event => patch({ cookTime: event.target.value })} />
         </label>
-        <label>Photo (1 Mo maximum)
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => {
-            const file = event.target.files?.[0];
-            setPhoto(file ? { file, url: URL.createObjectURL(file) } : null);
-          }} />
-        </label>
-        {currentPhoto && <label className="checkbox-field">
-          <input type="checkbox" checked={draft.removePhoto} onChange={event => patch({ removePhoto: event.target.checked })} />
-          Retirer la photo actuelle
-        </label>}
       </div>
 
       {step === 1 && <div>
@@ -260,17 +284,11 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
         })}>Ajouter une étape</button>
       </div>}
 
-      {step === 3 && <>
-        <Preview draft={draft} options={options} />
-        {previewPhoto && <Image src={previewPhoto} alt="Aperçu de la photo" width={960} height={720} className="detail-image" unoptimized />}
-      </>}
+      {step === 3 && <Preview draft={draft} options={options} photo={previewPhoto} />}
 
       {(validation || (step === 3 && serverError)) && <p className="editor-error" role="alert">{validation || serverError}</p>}
-      <div className="editor-actions">
-        {step > 0 && <button type="button" disabled={pending} onClick={() => {
-          setValidation('');
-          setStep(step - 1);
-        }}>Précédent</button>}
+      <div className="editor-actions editor-navigation">
+        {step > 0 && <button type="button" disabled={pending} onClick={() => goToStage(step - 1)}>Précédent</button>}
         {step < 3
           ? <button className="recipe-link" type="submit">Suivant</button>
           : <button className="recipe-link" type="submit" disabled={pending}>{pending ? 'Enregistrement…' : 'Enregistrer la recette'}</button>}
