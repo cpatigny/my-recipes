@@ -70,7 +70,7 @@
   padding: .55rem 1.25rem .55rem 3.125rem;
   color: #313746;
 }
-.original-catalog .catalog-search input:focus { border-color: #f97316; outline: none; }
+.original-catalog .catalog-search input:focus { border-color: #f97316; }
 .catalog-count-row { margin: 1.875rem 0 1.125rem; }
 .catalog-count-row h2 { font-size: 2.5rem; font-weight: 600; }
 .catalog-add {
@@ -79,6 +79,7 @@
   padding: .5rem .75rem;
   color: #f9802c;
   text-decoration: none;
+  transition: background-color var(--interaction-duration);
 }
 .original-catalog .catalog-categories { gap: .625rem; margin: 0 0 1rem; }
 .original-catalog .catalog-categories a {
@@ -90,6 +91,7 @@
   font-size: .9rem;
   white-space: nowrap;
   text-decoration: none;
+  transition: background-color var(--interaction-duration);
 }
 .original-catalog .catalog-categories a[aria-current="page"] { background: #fa8b3e; color: white; font-weight: 400; }
 .original-catalog .catalog-tools {
@@ -109,6 +111,7 @@
   color: #909090;
   padding: .3rem;
   cursor: pointer;
+  transition: color var(--interaction-duration);
 }
 .original-catalog .catalog-tools [aria-pressed="true"] { color: #f9802c; background: #feebde; }
 .original-catalog .catalog-tools .material-icons-round { font-size: 1.3rem; }
@@ -133,8 +136,8 @@
   inset: 0;
   background: linear-gradient(to bottom, transparent 60%, rgb(0 0 0 / .7));
 }
-.catalog-card-link img { object-fit: cover; transition: transform 400ms; }
-.catalog-card-link:hover img { transform: scale(1.1); }
+.catalog-card-link img { object-fit: cover; }
+.catalog-card-link:focus-visible { outline-offset: 2px; }
 .catalog-card-placeholder {
   position: absolute;
   top: 50%;
@@ -155,8 +158,24 @@
   background: #f9802c;
   color: white;
   cursor: pointer;
+  transition: background-color var(--interaction-duration);
 }
 .catalog-card-shopping { position: absolute; top: .8rem; right: .8rem; padding: .3rem; }
+
+@media (hover: hover) {
+  .catalog-add:hover { background-color: var(--light-primary); }
+  .original-catalog .catalog-categories a:not([aria-current]):hover { background-color: #fdd3b5; }
+  .original-catalog .catalog-tools button[aria-pressed="false"]:hover { color: #6b7280; }
+  .original-catalog .catalog-tools button[aria-pressed="true"]:hover { color: #fcbb8d; }
+  .catalog-card-shopping:hover { background-color: var(--orange-550); }
+  .catalog-footer .recipe-link:enabled:hover,
+  .catalog-footer a:hover { background: transparent; text-decoration: underline; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .catalog-card-link img { transition: transform 400ms; }
+  .catalog-card-link:hover img { transform: scale(1.1); }
+}
 
 @media (hover: none) and (pointer: coarse) {
   .original-catalog .catalog-categories { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
