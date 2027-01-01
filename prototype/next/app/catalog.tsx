@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import Link from 'next/link';
 import { css, cx } from '../styled-system/css';
 import { flex } from '../styled-system/patterns';
-import { requireAdmin } from '../server/catalog-auth';
+import { getCatalogAdmin } from '../server/catalog-auth';
 import { usesNeonCatalog } from '../server/catalog-mode';
 import { createNeonRecipeRepository } from '../server/recipe-repository';
 import { CatalogList } from './catalog-list';
@@ -18,12 +18,12 @@ import './catalog-appearance.css';
 
 export async function Catalog({ categorySlug = null }: { categorySlug?: string | null }) {
   await connection();
-  const isPrivate = usesNeonCatalog();
+  const hasCatalog = usesNeonCatalog();
+  const isAdmin = hasCatalog && Boolean(await getCatalogAdmin());
   let cards: RecipeCard[];
   let categories: CatalogCategory[] = [];
 
-  if (isPrivate) {
-    await requireAdmin();
+  if (hasCatalog) {
     const repository = createNeonRecipeRepository();
     const [recipes, catalogCategories] = await Promise.all([repository.list(), repository.listCategories()]);
     categories = catalogCategories;
@@ -51,13 +51,13 @@ export async function Catalog({ categorySlug = null }: { categorySlug?: string |
 
   return (
     <div className="catalog-screen">
-      {isPrivate && <>
+      {isAdmin && <>
         <CarnetHeader current={categorySlug === null ? '/' : undefined} />
         <div aria-hidden="true" className={css({ mb: '5.3125rem' })} />
       </>}
       <Container className={cx('panda-ui', css({ fontFamily: 'default' }))}>
         <CatalogList key={categorySlug ?? 'home'} cards={cards} categories={categories}
-          activeCategory={categorySlug} categoryName={category?.name} isPrivate={isPrivate} />
+          activeCategory={categorySlug} categoryName={category?.name} isAdmin={isAdmin} hasCatalog={hasCatalog} />
         <footer className={flex({
           align: 'center', justify: 'space-between', bg: 'orange.450',
           p: { base: '1rem 2rem', xsm: '1.4rem 2.4rem', md: '1.95rem 3.25rem' },
@@ -65,7 +65,7 @@ export async function Catalog({ categorySlug = null }: { categorySlug?: string |
           fontSize: 'text', color: 'black',
         })}>
           <p className={css({ color: 'white' })}>Made by Clément</p>
-          {isPrivate
+          {isAdmin
             ? <SignOutForm label="Déconnexion" className={css({ color: 'white', p: '0.0625rem 0.375rem', cursor: 'pointer' })} />
             : <Link href="/admin" className={css({ color: 'white' })}>Admin</Link>}
         </footer>

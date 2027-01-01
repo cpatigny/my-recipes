@@ -1,26 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { privatePhotoResponse } from './private-photo-response.ts';
+import { recipePhotoResponse } from './recipe-photo-response.ts';
 
-test('skips photo lookup and signing when the catalogue is disabled or access is denied', async () => {
+test('skips photo lookup and signing when the catalogue is disabled', async () => {
   const unavailable = async () => assert.fail('Unexpected photo lookup or signing');
-  for (const [isEnabled, expectedStatus] of [[false, 404], [true, 401]] as const) {
-    const response = await privatePhotoResponse('recette', {
-      isEnabled,
-      hasAccess: isEnabled ? async () => false : unavailable,
-      findPhotoKey: unavailable,
-      signPhoto: unavailable,
-    });
-    assert.equal(response.status, expectedStatus);
-    assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
-    assert.equal(response.headers.get('Location'), null);
-  }
+  const response = await recipePhotoResponse('recette', {
+    isEnabled: false,
+    findPhotoKey: unavailable,
+    signPhoto: unavailable,
+  });
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+  assert.equal(response.headers.get('Location'), null);
 });
 
-test('redirects an authorised request to the signed URL of the stored photo', async () => {
-  const response = await privatePhotoResponse('recette', {
+test('redirects a public recipe photo to the signed URL of the stored photo', async () => {
+  const response = await recipePhotoResponse('recette', {
     isEnabled: true,
-    hasAccess: async () => true,
     findPhotoKey: async slug => {
       assert.equal(slug, 'recette');
       return 'recipes/recipe-id/photo.webp';
@@ -36,9 +32,8 @@ test('redirects an authorised request to the signed URL of the stored photo', as
 });
 
 test('returns 404 without signing if the recipe has no photo', async () => {
-  const response = await privatePhotoResponse('recette-sans-photo', {
+  const response = await recipePhotoResponse('recette-sans-photo', {
     isEnabled: true,
-    hasAccess: async () => true,
     findPhotoKey: async () => null,
     signPhoto: async () => assert.fail('Unexpected photo signing'),
   });

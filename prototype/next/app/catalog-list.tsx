@@ -24,12 +24,13 @@ function shuffleKey(value: string, seed: number) {
   return hash >>> 0;
 }
 
-export function CatalogList({ cards, categories, activeCategory, categoryName, isPrivate }: {
+export function CatalogList({ cards, categories, activeCategory, categoryName, isAdmin, hasCatalog }: {
   cards: RecipeCard[];
   categories: CatalogCategory[];
   activeCategory: string | null;
   categoryName?: string;
-  isPrivate: boolean;
+  isAdmin: boolean;
+  hasCatalog: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(pageSize);
@@ -52,7 +53,7 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, i
         direction: { base: 'column', sm: 'row' }, align: { base: 'flex-start', sm: 'center' },
         gap: '1.35rem 0', justify: 'space-between', mt: '1.5rem',
       })}>
-        <h1 data-has-header={isPrivate} className={hstack({
+        <h1 data-has-header={isAdmin} className={hstack({
           color: 'primary', fontWeight: '700', fontSize: { base: '1.5rem', xsm: '2rem', md: '2.3rem' }, gap: '0',
           '&[data-has-header=true]': { display: { base: 'none', md: 'flex' } },
         })}>
@@ -60,7 +61,7 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, i
             className={css({ mr: '1.5', w: { base: '2.2rem', xsm: '2.8rem' }, h: 'auto' })} />
           My recipes
         </h1>
-        <CatalogSearch search={search} withHeader={isPrivate} setSearch={value => {
+        <CatalogSearch search={search} withHeader={isAdmin} setSearch={value => {
           setSearch(value);
           setLimit(pageSize);
         }} />
@@ -72,7 +73,7 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, i
         <h2 role="status" className={css({ fontSize: { base: '2.5rem', md: '3.05rem' }, fontWeight: '600', color: 'text' })}>{isSearching
           ? `${results.length} ${results.length === 1 ? 'résultat' : 'résultats'}`
           : categoryName ? `${categoryName} (${results.length})` : `${results.length} ${results.length === 1 ? 'recette' : 'recettes'}`}</h2>
-        {isPrivate && <Link href="/ajouter" className={button({ visual: 'outline', color: 'primary', size: 'sm' })}
+        {isAdmin && <Link href="/ajouter" className={button({ visual: 'outline', color: 'primary', size: 'sm' })}
           aria-label="Ajouter une recette">+ Ajouter</Link>}
       </div>
       {visibleCategories.length > 0 && <CatalogCategories categories={visibleCategories} active={activeCategory} />}
@@ -130,7 +131,7 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, i
           Voir plus de recettes
         </Button>
       )}
-      {isPrivate && <RecipePanel title="Liste de courses" shopping
+      {hasCatalog && <RecipePanel title="Liste de courses" shopping
         trigger={<Image src="/list-icon.svg" alt="" width={32} height={32} unoptimized />}>
         <ShoppingList />
       </RecipePanel>}
