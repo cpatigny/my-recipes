@@ -93,7 +93,7 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-screen) > .s
 .editor-preview h5 { margin: 1rem 0 .4rem; font-size: 1rem; }
 .admin-screen .recipe-editor { max-width: none; }
 
-.admin-screen :is(.recipe-editor, .catalog-search) :is(input:not([type="checkbox"]), select, textarea):not(.editor-information *) {
+.admin-screen :is(.recipe-editor, .catalog-search) :is(input:not([type="checkbox"]), select, textarea):not(.editor-information *, .editor-preparation *) {
   min-width: 0;
   padding: .65rem .85rem;
   background: white;
@@ -117,7 +117,7 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-screen) > .s
 }
 .admin-mobile-links form { margin-top: .7rem; }
 
-.admin-screen .recipe-editor button:not(.recipe-link, .editor-progress *, .editor-information *, .editor-navigation *),
+.admin-screen .recipe-editor button:not(.recipe-link, .editor-progress *, .editor-information *, .editor-preparation *, .editor-navigation *),
 .admin-screen .remove-form button {
   padding: .5rem .85rem;
   border: 1px solid var(--admin-orange);
@@ -129,7 +129,7 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-screen) > .s
   transition: background-color var(--interaction-duration);
 }
 
-.admin-screen .recipe-editor button:disabled:not(.recipe-link, .editor-progress *, .editor-information *, .editor-navigation *) {
+.admin-screen .recipe-editor button:disabled:not(.recipe-link, .editor-progress *, .editor-information *, .editor-preparation *, .editor-navigation *) {
   opacity: .6;
   cursor: default;
 }
@@ -178,7 +178,7 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-screen) > .s
   }
   .admin-header nav a:hover, .admin-mobile-menu summary:hover { color: #b64b04; }
   .admin-header .recipe-link:enabled:hover { background: transparent; color: #b64b04; }
-  .admin-screen .recipe-editor button:enabled:not(.recipe-link, .editor-progress *, .editor-information *, .editor-navigation *):hover,
+  .admin-screen .recipe-editor button:enabled:not(.recipe-link, .editor-progress *, .editor-information *, .editor-preparation *, .editor-navigation *):hover,
   .admin-screen .remove-form button:enabled:hover { background-color: var(--light-primary); }
   .admin-catalog-list summary:hover .material-icons-round {
     background-color: #e0f2fe;

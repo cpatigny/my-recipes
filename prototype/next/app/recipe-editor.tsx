@@ -8,6 +8,7 @@ import { css, cx } from '../styled-system/css';
 import { flex } from '../styled-system/patterns';
 import { EditorProgress } from './editor-progress';
 import { EditorInformation } from './editor-information';
+import { EditorPreparation } from './editor-preparation';
 import { Button } from './ui/button';
 import {
   ingredientsSchema, informationSchema, preparationSchema, slugFromTitle,
@@ -240,25 +241,7 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
         })}>Ajouter un ingrédient</button>
       </div>}
 
-      {step === 2 && <div>
-        {draft.steps.map((item, index) => (
-          <fieldset key={item.id}>
-            <legend>Étape {index + 1}</legend>
-            <label>Instructions
-              <textarea rows={5} value={item.content} onChange={event => patch({
-                steps: changeRow(draft.steps, index, { content: event.target.value }),
-              })} />
-            </label>
-            <RowActions index={index} total={draft.steps.length} name={`l’étape ${index + 1}`}
-              move={direction => patch({ steps: moveRow(draft.steps, index, direction) })}
-              remove={() => patch({ steps: draft.steps.filter(row => row.id !== item.id) })}
-            />
-          </fieldset>
-        ))}
-        <button type="button" onClick={() => patch({
-          steps: [...draft.steps, { id: crypto.randomUUID(), content: '' }],
-        })}>Ajouter une étape</button>
-      </div>}
+      {step === 2 && <EditorPreparation steps={draft.steps} setSteps={steps => patch({ steps })} />}
 
       {step === 3 && <Preview draft={draft} options={options} photo={previewPhoto} />}
 
