@@ -1,6 +1,1 @@
 .content:has(> .catalog-screen) { padding: 0; }
-.catalog-screen .admin-header-content { padding-inline: 1.5625rem; }
-
-@media (min-width: 48rem) {
-  .catalog-screen .admin-header-content { padding-inline: 3rem; }
-}
