@@ -117,7 +117,7 @@ export function createRecipeRepository(query: Query) {
       }));
       const steps = draft.steps.map((step, position) => ({ ...step, position }));
 
-      await query('SELECT public.save_recipe($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6::jsonb)', [
+      await query('SELECT public.save_recipe($1, $2::integer, $3::jsonb, $4::jsonb, $5::jsonb, $6::jsonb)::text', [
         id, revision, JSON.stringify(recipe), JSON.stringify(groups), JSON.stringify(ingredients), JSON.stringify(steps),
       ]);
     },

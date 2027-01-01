@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { applyMigrations } from '../db/apply-migrations.ts';
 import { createNeonRecipeRepository, createRecipeRepository } from './recipe-repository.ts';
 import { createRecipePhotoSigner } from './recipe-photos.ts';
 
 test('reads the migrated recipe shape and ordering from PostgreSQL', async () => {
   const db = new PGlite();
   try {
-    await db.exec(await readFile(new URL('../db/001-recipes.sql', import.meta.url), 'utf8'));
-    await db.exec(await readFile(new URL('../db/002-recipe-editor.sql', import.meta.url), 'utf8'));
+    await applyMigrations(db);
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
     const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
       return (await db.query<Row>(statement, parameters)).rows;

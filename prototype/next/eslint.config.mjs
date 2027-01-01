@@ -3,9 +3,9 @@ import next from '@next/eslint-plugin-next';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['.next/', '.next-playwright/', 'next-env.d.ts', 'test-results/', 'styled-system/']),
+  globalIgnores(['.next/', '.next-playwright/', '.netlify/', 'next-env.d.ts', 'test-results/', 'styled-system/', 'generated/']),
   {
-    files: ['server/**/*.ts', 'migration/**/*.ts', 'catalog/**/*.ts', 'editor/**/*.ts', 'rehearsal/**/*.mts', 'playwright.config.ts'],
+    files: ['server/**/*.ts', 'migration/**/*.ts', 'db/**/*.ts', 'catalog/**/*.ts', 'editor/**/*.ts', 'rehearsal/**/*.mts', 'playwright.config.ts', 'prisma.config.ts'],
     extends: [tseslint.configs.recommended],
   },
   {
