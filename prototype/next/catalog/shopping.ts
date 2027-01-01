@@ -52,7 +52,11 @@ export function servingRatio(base: string, selected: number) {
 
 const quantityFormat = new Intl.NumberFormat('fr-FR', { maximumSignificantDigits: 12, useGrouping: false });
 
-export function formatIngredient(ingredient: CatalogIngredient, quantity = Number(ingredient.quantity)) {
+type IngredientText = Pick<CatalogIngredient,
+  'quantity' | 'name' | 'plural' | 'unitSymbol' | 'unitPlural' | 'unitSingular' | 'preposition' | 'additionalInfo'
+>;
+
+export function formatIngredientParts(ingredient: IngredientText, quantity = Number(ingredient.quantity)) {
   const plural = quantity >= 2;
   const name = plural && ingredient.plural ? ingredient.plural : ingredient.name;
   const unit = ingredient.unitSymbol || (plural ? ingredient.unitPlural : ingredient.unitSingular);
@@ -61,11 +65,16 @@ export function formatIngredient(ingredient: CatalogIngredient, quantity = Numbe
     ? `${preposition}${/['’]$/.test(preposition) ? '' : ' '}${name}`
     : name;
 
-  const parts = quantity
-    ? [quantity === 0.25 ? '1/4' : quantity === 0.5 ? '1/2' : quantityFormat.format(quantity),
-      unit, nameWithPreposition, ingredient.additionalInfo]
-    : [name, ingredient.additionalInfo];
-  return parts.filter(Boolean).join(' ');
+  const amount = quantity
+    ? [quantity === 0.25 ? '1/4' : quantity === 0.5 ? '1/2' : quantityFormat.format(quantity), unit].filter(Boolean).join(' ')
+    : '';
+  const description = [quantity ? nameWithPreposition : name, ingredient.additionalInfo].filter(Boolean).join(' ');
+  return { amount, description };
+}
+
+export function formatIngredient(ingredient: CatalogIngredient, quantity = Number(ingredient.quantity)) {
+  const { amount, description } = formatIngredientParts(ingredient, quantity);
+  return [amount, description].filter(Boolean).join(' ');
 }
 
 export function consolidateShoppingList(items: ShoppingItem[], recipes: ShoppingRecipe[]) {

@@ -88,9 +88,6 @@ body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-screen) > .s
 .admin-block + .admin-block { margin-top: 1.5rem; }
 .admin-block h2 { font-size: 1.6rem; font-weight: 600; margin-bottom: 1rem; }
 .admin-block > p:first-child { margin-top: 0; }
-.editor-preview h3 { margin: 0; font-size: clamp(1.9rem, 1.4453rem + 2.2737vw, 2.44rem); }
-.editor-preview h4 { margin: 1.9rem 0 1rem; font-size: clamp(1.6rem, .97rem + 2.24vw, 1.95rem); }
-.editor-preview h5 { margin: 1rem 0 .4rem; font-size: 1rem; }
 .admin-screen .recipe-editor { max-width: none; }
 
 .admin-screen :is(.recipe-editor, .catalog-search) :is(input:not([type="checkbox"]), select, textarea):not(.editor-information *, .editor-preparation *) {

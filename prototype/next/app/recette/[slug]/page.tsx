@@ -9,7 +9,7 @@ import { requireCatalogUser } from '../../../server/catalog-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { RecipeIngredients } from '../../recipe-ingredients';
-import { catalogPhoto, RecipeImage } from '../../recipe-presentation';
+import { catalogPhoto, formatCookTime, RecipeImage } from '../../recipe-presentation';
 import { recipes } from '../../recipes';
 import { DeleteRecipeForm } from './delete-recipe-form';
 import { CopyRecipeLink } from './copy-recipe-link';
@@ -33,7 +33,7 @@ async function loadRecipe(slug: string) {
       canEdit: false,
       categorySlug: null,
       title: recipe.title,
-      cookTime: `${recipe.minutes}min`,
+      cookTime: formatCookTime(recipe.minutes),
       createdOn: null,
       categoryName: null,
       servings: `${recipe.servings} personnes`,
@@ -59,9 +59,7 @@ async function loadRecipe(slug: string) {
     canEdit: user.role === 'admin',
     categorySlug: recipe.categorySlug,
     title: recipe.title,
-    cookTime: recipe.cookTimeMinutes === null ? null : recipe.cookTimeMinutes < 60
-      ? `${recipe.cookTimeMinutes}min`
-      : `${Math.floor(recipe.cookTimeMinutes / 60)}h${String(recipe.cookTimeMinutes % 60).padStart(2, '0')}`,
+    cookTime: recipe.cookTimeMinutes === null ? null : formatCookTime(recipe.cookTimeMinutes),
     createdOn: recipe.createdOn,
     categoryName: recipe.categoryName,
     servings: null,
