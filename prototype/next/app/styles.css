@@ -110,8 +110,8 @@ button.recipe-link { border: 0; font: inherit; font-weight: 650; cursor: pointer
 button.recipe-link:disabled { opacity: .7; cursor: wait; }
 
 .recipe-editor { max-width: 46rem; }
-.recipe-editor label:not(.editor-information *, .editor-preparation *) { display: grid; gap: .3rem; margin-block: .9rem; }
-.recipe-editor :is(input:not([type="checkbox"]), select, textarea):not(.editor-information *, .editor-preparation *) {
+.recipe-editor label:not(.panda-ui *) { display: grid; gap: .3rem; margin-block: .9rem; }
+.recipe-editor :is(input:not([type="checkbox"]), select, textarea):not(.panda-ui *) {
   width: 100%;
   padding: .6rem .75rem;
   border: 1px solid #8b8b7b;
@@ -126,7 +126,7 @@ button.recipe-link:disabled { opacity: .7; cursor: wait; }
   padding: .5rem 1rem 1rem;
 }
 .editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: .9rem; }
-.recipe-editor button:not(.recipe-link, .editor-progress *, .editor-information *, .editor-preparation *, .editor-navigation *) {
+.recipe-editor button:not(.recipe-link, .panda-ui *) {
   padding: .45rem .7rem;
   border: 1px solid #8b8b7b;
   border-radius: .4rem;

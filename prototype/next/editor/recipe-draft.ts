@@ -11,7 +11,7 @@ const cookTime = z.string().refine(value =>
 
 const groupSchema = z.object({ id, name: z.string().trim().min(1, 'Nomme chaque groupe.').max(100) });
 const stepSchema = z.object({ id, content: z.string().trim().min(1, 'Complète chaque étape.').max(10000) });
-const ingredientSchema = z.object({
+export const ingredientSchema = z.object({
   id,
   detailsId: id,
   groupId: id.or(z.literal('')),
