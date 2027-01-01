@@ -1,7 +1,6 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { catalogRole } from '../../server/catalog-access';
 import { getCatalogAuth } from '../../server/catalog-auth';
 
 export async function signIn(_previous: string | null, formData: FormData) {
@@ -18,13 +17,12 @@ export async function signIn(_previous: string | null, formData: FormData) {
   const { data, error } = await service.auth.signIn.email({ email: email.trim(), password });
   if (error || !data) return 'Connexion impossible avec ces identifiants.';
 
-  const role = catalogRole(data.user.id, service.access);
-  if (!role) {
+  if (data.user.id !== service.adminId) {
     await service.auth.signOut();
     return 'Connexion impossible avec ces identifiants.';
   }
 
-  redirect(role === 'admin' ? '/admin' : '/');
+  redirect('/admin');
 }
 
 export async function signOut() {

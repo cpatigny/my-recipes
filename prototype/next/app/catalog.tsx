@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import Link from 'next/link';
 import { css, cx } from '../styled-system/css';
 import { flex } from '../styled-system/patterns';
-import { requireCatalogUser } from '../server/catalog-auth';
+import { requireAdmin } from '../server/catalog-auth';
 import { usesNeonCatalog } from '../server/catalog-mode';
 import { createNeonRecipeRepository } from '../server/recipe-repository';
 import { CatalogList } from './catalog-list';
@@ -19,13 +19,11 @@ import './catalog-appearance.css';
 export async function Catalog({ categorySlug = null }: { categorySlug?: string | null }) {
   await connection();
   const isPrivate = usesNeonCatalog();
-  let role: 'admin' | 'reader' | 'demo' = 'demo';
   let cards: RecipeCard[];
   let categories: CatalogCategory[] = [];
 
   if (isPrivate) {
-    const user = await requireCatalogUser();
-    role = user.role;
+    await requireAdmin();
     const repository = createNeonRecipeRepository();
     const [recipes, catalogCategories] = await Promise.all([repository.list(), repository.listCategories()]);
     categories = catalogCategories;
@@ -53,13 +51,13 @@ export async function Catalog({ categorySlug = null }: { categorySlug?: string |
 
   return (
     <div className="catalog-screen">
-      {role !== 'demo' && <>
-        <CarnetHeader current={categorySlug === null ? '/' : undefined} role={role} />
+      {isPrivate && <>
+        <CarnetHeader current={categorySlug === null ? '/' : undefined} />
         <div aria-hidden="true" className={css({ mb: '5.3125rem' })} />
       </>}
       <Container className={cx('panda-ui', css({ fontFamily: 'default' }))}>
         <CatalogList key={categorySlug ?? 'home'} cards={cards} categories={categories}
-          activeCategory={categorySlug} categoryName={category?.name} canEdit={role === 'admin'} isPrivate={isPrivate} />
+          activeCategory={categorySlug} categoryName={category?.name} isPrivate={isPrivate} />
         <footer className={flex({
           align: 'center', justify: 'space-between', bg: 'orange.450',
           p: { base: '1rem 2rem', xsm: '1.4rem 2.4rem', md: '1.95rem 3.25rem' },

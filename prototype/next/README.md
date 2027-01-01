@@ -11,7 +11,7 @@ npm ci
 npm run essai
 ```
 
-Ouvre [le carnet d’essai](http://127.0.0.1:15371/connexion). Connecte-toi avec `admin@example.test` ou `lecteur@example.test` et le mot de passe fictif `recettes-locales`. Tu peux essayer l’ajout, la modification et la suppression d’une recette avec photo côté admin, puis la consultation et la liste de courses côté lecteur. Les recettes et photos d’essai sont réinitialisées au redémarrage. La liste de courses reste stockée dans ton navigateur.
+Ouvre [le carnet d’essai](http://127.0.0.1:15371/connexion). Connecte-toi avec `admin@example.test` et le mot de passe fictif `recettes-locales`. Tu peux consulter les recettes, utiliser la liste de courses et essayer l’ajout, la modification et la suppression d’une recette avec photo. Les recettes et photos d’essai sont réinitialisées au redémarrage. La liste de courses reste stockée dans ton navigateur.
 
 La commande lance une base PostgreSQL en mémoire et simule les services Auth et stockage sur la machine. Elle charge exclusivement les données fictives du dépôt. Les parcours navigateur tournent contre un essai séparé.
 
@@ -70,9 +70,8 @@ Définis ces variables côté serveur dans `.env.local` pour le développement o
 | `NEON_AUTH_BASE_URL` | URL Auth de la branche Neon |
 | `NEON_AUTH_COOKIE_SECRET` | Secret aléatoire propre à cet environnement, à générer avec `openssl rand -base64 32` |
 | `NEON_ADMIN_USER_ID` | Identifiant du compte créé sur cette branche |
-| `NEON_READER_USER_IDS` | Identifiants des comptes invités séparés par des virgules. Laisse la variable vide pour limiter l’accès à l’administrateur. |
 
-Crée les comptes de la famille sur la même branche Neon et ajoute leurs identifiants à `NEON_READER_USER_IDS`. Ils peuvent ouvrir les recettes et les photos et utiliser leur liste de courses. L’ajout, la modification, la suppression et la gestion du catalogue restent réservés au compte dont l’identifiant correspond à `NEON_ADMIN_USER_ID`. Pour retirer un accès, enlève l’identifiant de la variable de l’environnement concerné et redéploie.
+Seul le compte dont l’identifiant correspond à `NEON_ADMIN_USER_ID` peut consulter le carnet, voir les photos et utiliser les écrans d’administration.
 
 Teste la connexion par `/connexion` avec chaque rôle, l’accès direct à `/admin` et la déconnexion depuis `/compte`. Les pages, les actions serveur et la route qui signe les photos vérifient la session à chaque accès. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
 
@@ -107,7 +106,7 @@ Utilise un nouvel environnement vide pour rejouer l’import depuis une autre sa
 
 Crée un site Netlify distinct et sélectionne `migration-next-neon` comme branche de déploiement. Renseigne `prototype/next` comme **Base directory** pour utiliser le `netlify.toml` du prototype. Le fichier fixe Node 24, la commande `npm run build` et le dossier `.next`. L’adaptateur Netlify prend en charge le routage et `next/image`. [Configuration Netlify pour un dépôt avec plusieurs projets](https://docs.netlify.com/build/configure-builds/monorepos/#how-netlify-finds-your-configuration-files)
 
-Pour valider la connexion réelle, configure le projet Neon de test, son bucket privé et ses comptes. Place les variables décrites plus haut dans le contexte du site Netlify de test, puis enregistre son origine HTTPS exacte dans Neon Auth. Applique les deux migrations SQL sur la base de test et charge le jeu fictif ou prépare un import de répétition selon les commandes ci-dessus. Vérifie la liste, l’accès direct à une fiche, la réponse 404, l’envoi et le remplacement d’une photo, et la séparation des accès admin et lecteur. Le site familial continue d’utiliser la configuration Netlify à la racine du dépôt.
+Pour valider la connexion réelle, configure le projet Neon de test, son bucket privé et son compte administrateur. Place les variables décrites plus haut dans le contexte du site Netlify de test, puis enregistre son origine HTTPS exacte dans Neon Auth. Applique les deux migrations SQL sur la base de test et charge le jeu fictif ou prépare un import de répétition selon les commandes ci-dessus. Vérifie la liste, l’accès direct à une fiche, la réponse 404, l’envoi et le remplacement d’une photo, ainsi que le refus d’accès après déconnexion. Le site familial continue d’utiliser la configuration Netlify à la racine du dépôt.
 
 Une fois l’essai accepté, réserve un créneau pour suspendre temporairement les changements de recettes, récupérer une copie finale de Firebase, préparer l’import puis vérifier les décomptes et les fichiers sur la cible. Prévois la bascule du site familial et conserve l’ancien déploiement ainsi que la sauvegarde Firebase pour pouvoir revenir en arrière. Un panier de courses existant reste accessible lorsque le navigateur retrouve le même domaine.
 
