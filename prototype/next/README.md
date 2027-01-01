@@ -47,7 +47,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/demo.sql
 
 Le dépôt de recettes côté serveur utilise `DATABASE_URL`. Le stockage utilise `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
 
-Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste et les fiches lisent la base après vérification de la session du compte admin ou d’un compte invité. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
+Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste et les fiches lisent la base après vérification de la session du seul compte admin. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
 
 Les photos du carnet privé sont servies par `/recette/:slug/photo`. Cette route vérifie la session, retrouve la clé enregistrée dans la recette, puis redirige vers un lien valable deux minutes. Le navigateur charge la photo directement, avec l’optimisation et la mise en cache partagée de Next.js désactivées pour cette route. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files), [Images authentifiées dans Next.js](https://nextjs.org/docs/app/api-reference/components/image#src)
 
@@ -57,7 +57,7 @@ La liste de courses conserve la clé `shopping-list` et les identifiants de rece
 
 L’administration permet de créer, modifier et supprimer les entrées du catalogue. Retirer une catégorie laisse ses recettes sans catégorie. Avant de retirer un ingrédient ou une unité déjà utilisés, modifie les recettes concernées. La suppression d’une recette retire sa fiche et l’accès à sa photo depuis le carnet. L’objet privé reste dans le bucket.
 
-## Connexion et comptes invités
+## Connexion du compte administrateur
 
 Sur l’environnement Neon de test, active Managed Better Auth et la connexion par e-mail et mot de passe. Désactive l’inscription publique dans les paramètres Neon et crée le compte directement via le point d’accès de gestion `POST /projects/{project_id}/branches/{branch_id}/auth/users`. Récupère l’identifiant du compte créé. [Configuration et gestion des comptes Neon](https://neon.com/docs/auth/guides/manage-auth-api)
 
@@ -73,7 +73,7 @@ Définis ces variables côté serveur dans `.env.local` pour le développement o
 
 Seul le compte dont l’identifiant correspond à `NEON_ADMIN_USER_ID` peut consulter le carnet, voir les photos et utiliser les écrans d’administration.
 
-Teste la connexion par `/connexion` avec chaque rôle, l’accès direct à `/admin` et la déconnexion depuis `/compte`. Les pages, les actions serveur et la route qui signe les photos vérifient la session à chaque accès. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
+Teste la connexion par `/connexion`, l’accès direct à `/admin` et la déconnexion depuis `/compte`. Les pages, les actions serveur et la route qui signe les photos vérifient la session à chaque accès. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
 
 ## Préparation de l’import Firebase
 
@@ -104,7 +104,7 @@ Utilise un nouvel environnement vide pour rejouer l’import depuis une autre sa
 
 ## Déployer sur Netlify en test
 
-Crée un site Netlify distinct et sélectionne `migration-next-neon` comme branche de déploiement. Renseigne `prototype/next` comme **Base directory** pour utiliser le `netlify.toml` du prototype. Le fichier fixe Node 24, la commande `npm run build` et le dossier `.next`. L’adaptateur Netlify prend en charge le routage et `next/image`. [Configuration Netlify pour un dépôt avec plusieurs projets](https://docs.netlify.com/build/configure-builds/monorepos/#how-netlify-finds-your-configuration-files)
+Crée un site Netlify distinct et sélectionne `migration-next-neon` comme branche de déploiement. Renseigne `prototype/next` comme **Base directory** pour utiliser le `netlify.toml` du prototype. Le fichier fixe Node 24, la commande `npm run build` et le dossier `.next`. Il active explicitement l’adaptateur Next.js de Netlify pour générer la fonction de rendu serveur et les règles de routage. Pour le premier déploiement, laisse les variables Neon vides et vérifie que le journal mentionne le runtime Next.js et une fonction à déployer, puis ouvre la démo et `/connexion`. [Configuration Netlify pour un dépôt avec plusieurs projets](https://docs.netlify.com/build/configure-builds/monorepos/#how-netlify-finds-your-configuration-files)
 
 Pour valider la connexion réelle, configure le projet Neon de test, son bucket privé et son compte administrateur. Place les variables décrites plus haut dans le contexte du site Netlify de test, puis enregistre son origine HTTPS exacte dans Neon Auth. Applique les deux migrations SQL sur la base de test et charge le jeu fictif ou prépare un import de répétition selon les commandes ci-dessus. Vérifie la liste, l’accès direct à une fiche, la réponse 404, l’envoi et le remplacement d’une photo, ainsi que le refus d’accès après déconnexion. Le site familial continue d’utiliser la configuration Netlify à la racine du dépôt.
 
