@@ -1,13 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Checkbox } from 'react-aria-components';
 import { css, cx } from '../styled-system/css';
-import { flex, square } from '../styled-system/patterns';
 import { RecipePanel } from './recipe-panel';
 import { formatIngredientParts, servingCount, servingRatio, type ShoppingRecipe } from '../catalog/shopping';
 import { patchShoppingList, useShoppingItems } from './shopping-store';
 import { Button } from './ui/button';
+import { IngredientCheckbox } from './ui/ingredient-checkbox';
 
 type Props = {
   recipe: Pick<ShoppingRecipe, 'id' | 'servings' | 'servingsUnit' | 'ingredients'>;
@@ -15,36 +14,31 @@ type Props = {
   cookTime: string | null;
 };
 
-export function ServingsControl({ value, unit, setValue, onRecipe = false }: {
+export function ServingsControl({ value, unit, setValue, compact = false }: {
   value: number;
   unit: string;
   setValue: (value: number) => void;
-  onRecipe?: boolean;
+  compact?: boolean;
 }) {
-  if (onRecipe) {
-    const icon = cx('material-icons-round', css({ fontSize: '1.4rem!' }));
-    return (
-      <div className={css({ display: 'inline-flex', alignItems: 'center', m: '1.5rem 0 1.2rem' })}>
-        <Button type="button" aria-label="Diminuer le nombre de portions" circle
-          disabled={value <= 1} data-disabled={value <= 1} className={css({ bg: 'orange.400' })}
-          onClick={() => setValue(Math.max(1, value - 1))}>
-          <span className={icon} aria-hidden="true">remove</span>
-        </Button>
-        <p className={css({ mx: '0.3rem', px: '0.6rem', fontSize: '1.2rem' })}><b>{value} {unit}</b></p>
-        <Button type="button" aria-label="Augmenter le nombre de portions" circle className={css({ bg: 'orange.400' })}
-          onClick={() => setValue(value + 1)}>
-          <span className={icon} aria-hidden="true">add</span>
-        </Button>
-      </div>
-    );
-  }
+  const icon = cx('material-icons-round', compact ? css({ fontSize: '1.1rem!' }) : css({ fontSize: '1.4rem!' }));
   return (
-    <div className="servings-control">
-      <button type="button" aria-label="Diminuer le nombre de portions" disabled={value <= 1}
-        onClick={() => setValue(Math.max(1, value - 1))}>−</button>
-      <span>{value} {unit}</span>
-      <button type="button" aria-label="Augmenter le nombre de portions"
-        onClick={() => setValue(value + 1)}>+</button>
+    <div className={cx(
+      css({ display: 'inline-flex', alignItems: 'center', m: '1.5rem 0 1.2rem' }),
+      compact && css({ m: '0!' }),
+    )}>
+      <Button type="button" aria-label="Diminuer le nombre de portions" circle
+        disabled={value <= 1} data-disabled={value <= 1} className={css({ bg: 'orange.400' })}
+        onClick={() => setValue(Math.max(1, value - 1))}>
+        <span className={icon} aria-hidden="true">remove</span>
+      </Button>
+      <p className={cx(
+        css({ mx: '0.3rem', px: '0.6rem' }),
+        compact ? css({ fontSize: { base: '0.9rem', xsm: '1rem' } }) : css({ fontSize: '1.2rem' }),
+      )}><b>{value} {unit}</b></p>
+      <Button type="button" aria-label="Augmenter le nombre de portions" circle className={css({ bg: 'orange.400' })}
+        onClick={() => setValue(value + 1)}>
+        <span className={icon} aria-hidden="true">add</span>
+      </Button>
     </div>
   );
 }
@@ -76,34 +70,15 @@ export function RecipeIngredients({ recipe, groups, cookTime }: Props) {
           const { amount, description } = formatIngredientParts(ingredient, Number(ingredient.quantity) * ratio);
           return (
             <li key={ingredient.id}>
-              <Checkbox className={flex({ align: 'center', mb: '1.25rem', fontSize: '1.2rem' })}
-                isSelected={checked.has(ingredient.id)} onChange={isChecked => {
+              <IngredientCheckbox amount={amount} description={description}
+                checked={checked.has(ingredient.id)} onChange={isChecked => {
                   setChecked(previous => {
                     const next = new Set(previous);
                     if (isChecked) next.add(ingredient.id);
                     else next.delete(ingredient.id);
                     return next;
                   });
-                }}>
-                {({ isSelected, isFocused }) => (
-                  <>
-                    <span aria-hidden="true" data-focused={isFocused} data-selected={isSelected} className={square({
-                      size: '1.125rem', bg: 'transparent', border: '2px solid rgba(0, 0, 0, 0.65)',
-                      rounded: '0.1875rem', pos: 'relative', p: '0',
-                      '[data-focused=true]&': { outline: '2px solid #000', outlineOffset: '3px' },
-                      '[data-selected=true]&': { borderColor: 'transparent' },
-                    })}>
-                      {isSelected && <span className={css({
-                        pos: 'absolute', top: '-3px', left: '3px', h: '1rem', w: '0.5rem',
-                        borderWidth: '0 2px 2px 0', borderColor: 'primary', transform: 'rotate(45deg)',
-                      })} />}
-                    </span>
-                    <span className={css({ flex: '1', cursor: 'pointer', pl: '1.125rem', fontSize: '1.1rem' })}>
-                      {amount && <><b>{amount}</b>{' '}</>}{description}
-                    </span>
-                  </>
-                )}
-              </Checkbox>
+                }} />
             </li>
           );
         })}</ul>
@@ -121,7 +96,7 @@ export function RecipeIngredients({ recipe, groups, cookTime }: Props) {
       <section className={css({ mt: '2.2rem' })}>
         <h2 className={css({ fontSize: 'clamp(2rem, 1.6295rem + 1.8526vw, 2.44rem)', fontWeight: '600' })}>Ingrédients</h2>
         {base
-          ? <ServingsControl value={servings} unit={recipe.servingsUnit} setValue={changeServings} onRecipe />
+          ? <ServingsControl value={servings} unit={recipe.servingsUnit} setValue={changeServings} />
           : <p className={css({ m: '1.5rem 0 1.2rem', fontSize: '1.2rem', fontWeight: '700' })}>{recipe.servings} {recipe.servingsUnit}</p>}
         {ingredientLists}
       </section>

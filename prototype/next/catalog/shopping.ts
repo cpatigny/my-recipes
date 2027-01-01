@@ -94,5 +94,8 @@ export function consolidateShoppingList(items: ShoppingItem[], recipes: Shopping
       else lines.set(key, { ingredient, quantity });
     }
   }
-  return [...lines].map(([key, { ingredient, quantity }]) => ({ key, text: formatIngredient(ingredient, quantity) }));
+  return [...lines].map(([key, { ingredient, quantity }]) => {
+    const parts = formatIngredientParts(ingredient, quantity);
+    return { key, ...parts, text: [parts.amount, parts.description].filter(Boolean).join(' ') };
+  });
 }
