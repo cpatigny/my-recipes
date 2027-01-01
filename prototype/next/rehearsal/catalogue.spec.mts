@@ -150,13 +150,14 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(preview.getByText('Pour la garniture :', { exact: true })).toBeVisible();
   await expect(preview.locator('li b')).toHaveText('4 g');
   await expect(preview.getByRole('heading', { name: /^ÉTAPE/ })).toHaveText(['ÉTAPE 1', 'ÉTAPE 2']);
-  await expect(preview.locator('.editor-preview-instructions')).toHaveText(['Servir chaud.', 'Couper les carottes.']);
+  await expect(preview.locator('.recipe-instructions')).toHaveText(['Servir chaud.', 'Couper les carottes.']);
   await expect(page.getByRole('img', { name: 'Aperçu de la photo' })).toHaveJSProperty('naturalWidth', 92);
   await page.getByRole('button', { name: 'Créer la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
   await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 92);
-  await expect(page.locator('.recipe-details ol strong')).toHaveText('carottes');
-  await expect(page.locator('.recipe-details ol li').first()).toContainText('Servir chaud.');
+  const preparation = page.getByRole('region', { name: 'Préparation' });
+  await expect(preparation.locator('strong')).toHaveText('carottes');
+  await expect(preparation.locator('.recipe-instructions').first()).toContainText('Servir chaud.');
 
   await page.getByRole('link', { name: 'Modifier la recette' }).click();
   await expect(page.getByLabel('Titre')).toHaveValue(title);
@@ -259,15 +260,20 @@ test('un lecteur retrouve un ancien panier et est bloqué sur les écrans d’ad
   await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
   const share = page.getByRole('button', { name: 'Copier le lien de la recette' });
   await share.hover();
-  await expect(share).toHaveCSS('box-shadow', /1px inset$/);
+  await expect(share).toHaveCSS('border-top-color', 'rgb(249, 128, 44)');
   const frame = page.locator('.recipe-photo-frame');
   await expect(frame).toHaveCSS('aspect-ratio', '1 / 1');
-  await page.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' }).check();
+  const carrots = page.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' });
+  await page.locator('label').filter({ has: carrots }).click();
+  await expect(carrots).toBeChecked();
   await page.getByRole('button', { name: 'Ouvrir la liste des ingrédients' }).click();
   const ingredients = page.getByRole('dialog', { name: 'Liste des ingrédients' });
-  await expect(ingredients.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' })).toBeChecked();
+  const panelCarrots = ingredients.getByRole('checkbox', { name: '200 g de carottes en bâtonnets' });
+  await expect(panelCarrots).toBeChecked();
+  await panelCarrots.press('Space');
   await page.keyboard.press('Escape');
   await expect(ingredients).toBeHidden();
+  await expect(carrots).not.toBeChecked();
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Ouvrir la liste de courses' }).click();

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { css, cx } from '../styled-system/css';
 
 export interface RecipePhoto {
   src: string;
@@ -21,13 +22,13 @@ export function catalogPhoto(slug: string, revision: number): RecipePhoto {
 
 export function RecipeImage({ photo }: { photo: RecipePhoto }) {
   return (
-    <div className="recipe-photo-frame"><Image
+    <div className={cx('recipe-photo-frame', css({ pos: 'relative', w: '100%', aspectRatio: '1 / 1' }))}><Image
       src={photo.src}
       alt={photo.alt}
       fill
       loading="eager"
       sizes="(max-width: 960px) 100vw, 920px"
-      className="detail-image"
+      className={css({ rounded: '2xl', objectFit: 'cover', objectPosition: 'center' })}
       unoptimized={photo.private === true}
     /></div>
   );
