@@ -207,7 +207,7 @@ test('un admin gère les catégories depuis le menu mobile', async ({ page }) =>
   await expect(entry).toHaveCount(0);
 });
 
-test('l’admin retrouve son ancien panier et le carnet reste privé', async ({ page }) => {
+test('les recettes et les courses sont publiques et l’édition reste réservée à l’admin', async ({ page }) => {
   const [admin, outsider] = accounts;
   await submitLogin(page, admin.email);
   await expect(page).toHaveURL('/admin');
@@ -301,12 +301,22 @@ test('l’admin retrouve son ancien panier et le carnet reste privé', async ({ 
   await page.goto('/compte');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL('/connexion');
-  expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(401);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Ajouter une recette' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Voir la recette Carottes rôties au tahini' }).click();
+  await expect(page).toHaveURL('/recette/carottes-roties-au-tahini');
+  await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Supprimer la recette' })).toHaveCount(0);
+  expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(200);
+  await page.goto('/courses');
+  await expect(page.getByRole('link', { name: 'Carottes rôties au tahini' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Ingrédients', exact: true }).click();
+  await expect(shoppingCarrots).toBeVisible();
+
   await submitLogin(page, outsider.email);
   await expect(page.getByText('Connexion impossible avec ces identifiants.', { exact: true })).toBeVisible();
-  for (const route of ['/', '/recette/carottes-roties-au-tahini', '/courses', '/admin', '/ajouter']) {
+  for (const route of ['/admin', '/ajouter', '/modifier/carottes-roties-au-tahini', '/compte']) {
     await page.goto(route);
     await expect(page).toHaveURL('/connexion');
   }
-  expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(401);
 });

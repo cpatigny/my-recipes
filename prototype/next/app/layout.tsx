@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#f97316' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const privateCatalog = usesNeonCatalog();
+  const hasCatalog = usesNeonCatalog();
   return (
     <html lang="fr">
       <head>
@@ -32,8 +32,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               MyRecipes
             </Link>
             <nav className="header-links" aria-label="Carnet">
-              {privateCatalog && <Link href="/courses">Liste de courses</Link>}
-              {privateCatalog ? <Link href="/compte">Mon compte</Link> : <Link href="/admin">Administration</Link>}
+              {hasCatalog && <Link href="/courses">Liste de courses</Link>}
+              <Link href="/admin">Administration</Link>
             </nav>
           </div>
         </header>

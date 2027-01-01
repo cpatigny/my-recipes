@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { categoryHref } from '../../../catalog/browse';
-import { requireAdmin } from '../../../server/catalog-auth';
+import { getCatalogAdmin } from '../../../server/catalog-auth';
 import { usesNeonCatalog } from '../../../server/catalog-mode';
 import { createNeonRecipeRepository } from '../../../server/recipe-repository';
 import { css, cx } from '../../../styled-system/css';
@@ -32,7 +32,7 @@ async function loadRecipe(slug: string) {
     if (!recipe) notFound();
 
     return {
-      privateRecipe: null,
+      catalogRecipe: null,
       categorySlug: null,
       title: recipe.title,
       cookTime: formatCookTime(recipe.minutes),
@@ -45,12 +45,11 @@ async function loadRecipe(slug: string) {
     };
   }
 
-  await requireAdmin();
   const recipe = await createNeonRecipeRepository().findBySlug(slug);
   if (!recipe) notFound();
 
   return {
-    privateRecipe: {
+    catalogRecipe: {
       id: recipe.id,
       revision: recipe.revision,
       servings: recipe.servings,
@@ -83,6 +82,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
   await connection();
   const { slug } = await params;
   const recipe = await loadRecipe(slug);
+  const isAdmin = recipe.catalogRecipe && Boolean(await getCatalogAdmin());
   const { categorie } = await searchParams;
   const fromCategory = recipe.categorySlug && categorie === recipe.categorySlug ? recipe.categorySlug : null;
 
@@ -118,19 +118,19 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </div>
         <div className={hstack({ pos: 'relative', flexWrap: 'wrap' })}>
           <CopyRecipeLink />
-          {recipe.privateRecipe && <>
+          {isAdmin && recipe.catalogRecipe && <>
             <Link href={`/modifier/${encodeURIComponent(slug)}`} aria-label="Modifier la recette"
               className={button({ visual: 'semiTransparent', size: 'lg', circle: true, color: 'edit' })}>
               <span className="material-icons-round" aria-hidden="true">edit</span>
             </Link>
-            <DeleteRecipeForm id={recipe.privateRecipe.id} revision={recipe.privateRecipe.revision} title={recipe.title} />
+            <DeleteRecipeForm id={recipe.catalogRecipe.id} revision={recipe.catalogRecipe.revision} title={recipe.title} />
           </>}
         </div>
       </div>
       {recipe.photo && <RecipeImage photo={recipe.photo} />}
-      {recipe.privateRecipe
-        ? <RecipeIngredients key={recipe.privateRecipe.id} recipe={recipe.privateRecipe}
-            groups={recipe.privateRecipe.groups} cookTime={recipe.cookTime} />
+      {recipe.catalogRecipe
+        ? <RecipeIngredients key={recipe.catalogRecipe.id} recipe={recipe.catalogRecipe}
+            groups={recipe.catalogRecipe.groups} cookTime={recipe.cookTime} />
         : <section className={css({ mt: '2.2rem' })}>
             <p>{recipe.servings} · {recipe.cookTime}</p>
             <h2 className={css({ fontSize: 'clamp(2rem, 1.6295rem + 1.8526vw, 2.44rem)', fontWeight: '600' })}>Ingrédients</h2>
