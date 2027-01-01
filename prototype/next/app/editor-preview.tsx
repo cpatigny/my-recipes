@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { css, cx } from '../styled-system/css';
-import { formatIngredientParts } from '../catalog/shopping';
+import { editorIngredientText } from '../editor/ingredient-text';
 import type { EditorOptions, RecipeDraft } from '../editor/recipe-draft';
 import { formatCookTime } from './recipe-presentation';
 import { Block } from './ui/block';
@@ -19,18 +19,7 @@ function IngredientList({ ingredients, options }: {
   return (
     <ul className={css({ pl: '2.4rem' })}>
       {ingredients.map(item => {
-        const ingredient = options.ingredients.find(row => row.id === item.detailsId);
-        const unit = options.units.find(row => row.id === item.unitId);
-        const { amount, description } = formatIngredientParts({
-          name: ingredient?.name ?? '',
-          plural: ingredient?.plural ?? null,
-          unitSymbol: unit?.symbol ?? null,
-          unitSingular: unit?.singular ?? null,
-          unitPlural: unit?.plural ?? null,
-          quantity: item.quantity || null,
-          preposition: item.preposition,
-          additionalInfo: item.additionalInfo,
-        }, Number(item.quantity.replace(',', '.')));
+        const { amount, description } = editorIngredientText(item, options);
         return (
           <li key={item.id} className={css({ listStyleType: 'disc' })}>
             <span className={css({ fontSize: 'text', color: 'black' })}>{amount && <><b>{amount}</b>{' '}</>}{description}</span>

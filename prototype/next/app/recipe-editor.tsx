@@ -6,6 +6,7 @@ import { flex } from '../styled-system/patterns';
 import { EditorProgress } from './editor-progress';
 import { EditorInformation } from './editor-information';
 import { EditorIngredientEntry } from './editor-ingredient-entry';
+import { EditorIngredientGroups } from './editor-ingredient-groups';
 import { EditorPreparation } from './editor-preparation';
 import { EditorPreview } from './editor-preview';
 import { Button } from './ui/button';
@@ -27,30 +28,6 @@ type Props = {
   initial?: RecipeDraft;
   currentPhoto?: string;
 };
-
-function changeRow<T>(items: T[], index: number, patch: Partial<T>) {
-  return items.map((item, current) => current === index ? { ...item, ...patch } : item);
-}
-
-function moveRow<T>(items: T[], index: number, direction: -1 | 1) {
-  const next = index + direction;
-  if (next < 0 || next >= items.length) return items;
-  const copy = items.slice();
-  [copy[index], copy[next]] = [copy[next], copy[index]];
-  return copy;
-}
-
-function RowActions({ index, total, name, move, remove }: {
-  index: number; total: number; name: string; move: (direction: -1 | 1) => void; remove: () => void;
-}) {
-  return (
-    <div className="editor-actions">
-      <button type="button" disabled={index === 0} onClick={() => move(-1)} aria-label={`Monter ${name}`}>Monter</button>
-      <button type="button" disabled={index === total - 1} onClick={() => move(1)} aria-label={`Descendre ${name}`}>Descendre</button>
-      <button type="button" onClick={remove} aria-label={`Retirer ${name}`}>Retirer</button>
-    </div>
-  );
-}
 
 export function RecipeEditor({ options, action, initial, currentPhoto }: Props) {
   const [draft, setDraft] = useState(initial ?? blankDraft);
@@ -120,73 +97,10 @@ export function RecipeEditor({ options, action, initial, currentPhoto }: Props) 
         }}
         restorePhoto={() => patch({ removePhoto: false })} />
 
-      {step === 1 && <div>
+      {step === 1 && <>
         <EditorIngredientEntry draft={draft} options={options} patch={patch} />
-        {draft.groups.map((group, index) => (
-          <fieldset key={group.id}>
-            <legend>Groupe {index + 1}</legend>
-            <label>Nom du groupe
-              <input value={group.name} onChange={event => patch({
-                groups: changeRow(draft.groups, index, { name: event.target.value }),
-              })} />
-            </label>
-            <RowActions index={index} total={draft.groups.length} name={`le groupe ${index + 1}`}
-              move={direction => patch({ groups: moveRow(draft.groups, index, direction) })}
-              remove={() => patch({
-                groups: draft.groups.filter(row => row.id !== group.id),
-                ingredients: draft.ingredients.map(row => row.groupId === group.id ? { ...row, groupId: '' } : row),
-              })}
-            />
-          </fieldset>
-        ))}
-        <button type="button" onClick={() => patch({
-          groups: [...draft.groups, { id: crypto.randomUUID(), name: '' }],
-        })}>Ajouter un groupe</button>
-
-        {draft.ingredients.map((item, index) => {
-          const change = (fields: Partial<typeof item>) => patch({ ingredients: changeRow(draft.ingredients, index, fields) });
-          return (
-            <fieldset key={item.id}>
-              <legend>Ingrédient {index + 1}</legend>
-              <label>Nom de l’ingrédient
-                <select value={item.detailsId} onChange={event => change({ detailsId: event.target.value })}>
-                  <option value="">Choisir un ingrédient</option>
-                  {options.ingredients.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}
-                </select>
-              </label>
-              <label>Quantité
-                <input inputMode="decimal" value={item.quantity} onChange={event => change({ quantity: event.target.value })} />
-              </label>
-              <label>Unité
-                <select value={item.unitId} onChange={event => change({ unitId: event.target.value })}>
-                  <option value="">Sans unité</option>
-                  {options.units.map(unit => (
-                    <option key={unit.id} value={unit.id}>{unit.singular}{unit.symbol ? ` (${unit.symbol})` : ''}</option>
-                  ))}
-                </select>
-              </label>
-              <label>Groupe
-                <select value={item.groupId} onChange={event => change({ groupId: event.target.value })}>
-                  <option value="">Sans groupe</option>
-                  {draft.groups.map((group, current) => (
-                    <option key={group.id} value={group.id}>{group.name || `Groupe ${current + 1}`}</option>
-                  ))}
-                </select>
-              </label>
-              <label>Préposition
-                <input value={item.preposition} onChange={event => change({ preposition: event.target.value })} />
-              </label>
-              <label>Précision
-                <input value={item.additionalInfo} onChange={event => change({ additionalInfo: event.target.value })} />
-              </label>
-              <RowActions index={index} total={draft.ingredients.length} name={`l’ingrédient ${index + 1}`}
-                move={direction => patch({ ingredients: moveRow(draft.ingredients, index, direction) })}
-                remove={() => patch({ ingredients: draft.ingredients.filter(row => row.id !== item.id) })}
-              />
-            </fieldset>
-          );
-        })}
-      </div>}
+        <EditorIngredientGroups draft={draft} options={options} patch={patch} />
+      </>}
 
       {step === 2 && <EditorPreparation steps={draft.steps} setSteps={steps => patch({ steps })} />}
 
