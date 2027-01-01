@@ -3,6 +3,7 @@ import { lstat, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { applyMigrations } from '../db/apply-migrations.ts';
 import sharp from 'sharp';
 import { readFirebaseSnapshot, type RecipePhoto } from './firebase-snapshot.ts';
 
@@ -79,9 +80,7 @@ export async function prepareFirebaseImport(snapshot: unknown, photosDirectory: 
   const sql = createImportSql(tables);
   const db = new PGlite();
   try {
-    const schema = await readFile(new URL('../db/001-recipes.sql', import.meta.url), 'utf8');
-    await db.exec(schema);
-    await db.exec(await readFile(new URL('../db/002-recipe-editor.sql', import.meta.url), 'utf8'));
+    await applyMigrations(db);
     await db.exec(sql);
   } finally {
     await db.close();

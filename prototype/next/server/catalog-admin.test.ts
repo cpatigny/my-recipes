@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { applyMigrations } from '../db/apply-migrations.ts';
 import { createCatalogAdminRepository } from './catalog-admin-repository.ts';
 import { createRecipeRepository } from './recipe-repository.ts';
 
 test('manages the catalogue without removing ingredients from existing recipes', async () => {
   const db = new PGlite();
   try {
-    for (const name of ['001-recipes.sql', '002-recipe-editor.sql', 'demo.sql']) {
-      await db.exec(await readFile(new URL(`../db/${name}`, import.meta.url), 'utf8'));
-    }
+    await applyMigrations(db);
+    await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
     const query = async <Row>(statement: string, parameters?: (string | number | null)[]) =>
       (await db.query<Row>(statement, parameters)).rows;
     const catalogue = createCatalogAdminRepository(query);
@@ -44,9 +44,8 @@ test('manages the catalogue without removing ingredients from existing recipes',
 test('recipe deletion checks the revision and removes dependent records', async () => {
   const db = new PGlite();
   try {
-    for (const name of ['001-recipes.sql', '002-recipe-editor.sql', 'demo.sql']) {
-      await db.exec(await readFile(new URL(`../db/${name}`, import.meta.url), 'utf8'));
-    }
+    await applyMigrations(db);
+    await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
     const recipes = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) =>
       (await db.query<Row>(statement, parameters)).rows);
     const slug = 'carottes-roties-au-tahini';

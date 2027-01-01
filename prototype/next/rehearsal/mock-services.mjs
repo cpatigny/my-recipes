@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
+import { applyMigrations } from '../db/apply-migrations.ts';
 import { accounts, previewPassword } from './accounts.mjs';
 
 if (process.env.MYRECIPES_LOCAL_PREVIEW !== '1' || process.env.DATABASE_URL !== 'postgresql://fixture:fixture@sql.example.test/demo') {
@@ -15,9 +16,8 @@ let database;
 function db() {
   database ??= (async () => {
     const connection = new PGlite();
-    for (const file of ['001-recipes.sql', '002-recipe-editor.sql', 'demo.sql']) {
-      await connection.exec(await readFile(new URL(`../db/${file}`, import.meta.url), 'utf8'));
-    }
+    await applyMigrations(connection);
+    await connection.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
     return connection;
   })();
   return database;

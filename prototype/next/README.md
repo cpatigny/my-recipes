@@ -37,15 +37,16 @@ Panda CSS génère `styled-system` à l’installation. Les deux applications ch
 
 `npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que l’autorisation et la génération d’un lien temporaire pour une photo.
 
-Pour préparer l’intégration, utilise une base Neon de test vide et un bucket privé sur le même environnement. Applique une fois le schéma, puis charge les données fictives avec `psql` depuis `prototype/next`.
+Pour préparer l’intégration, utilise la branche Neon `test` et un bucket privé sur cette branche. Depuis `prototype/next`, renseigne `DIRECT_URL` dans `.env.local` avec l’URI directe de la branche `test`, sans pooler. Applique les migrations avec Prisma ORM 7.
 
 ```sh
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/001-recipes.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/002-recipe-editor.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/demo.sql
+npm run db:migrate
+npm run db:status
 ```
 
-Le dépôt de recettes côté serveur utilise `DATABASE_URL`. Le stockage utilise `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
+Prisma conserve les migrations appliquées dans PostgreSQL. `prisma/schema.prisma` décrit les tables et leurs relations. Les fichiers de `prisma/migrations` conservent aussi la fonction transactionnelle d’enregistrement des recettes et la contrainte sur les clés des photos. Le build Netlify génère le client, tandis que `db:migrate` reste une étape de déploiement explicite. Pour un essai d’import Firebase, laisse la base vide après les migrations. Charge `db/demo.sql` avec `psql` uniquement si tu souhaites un jeu fictif sur cette base. [Migrations Prisma ORM 7](https://www.prisma.io/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate)
+
+Le client Prisma côté serveur utilise `DATABASE_URL`, l’URI Neon avec pooler. Le stockage utilise `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` et `NEON_PHOTO_BUCKET`. Garde ces variables côté serveur et utilise un identifiant Neon avec la permission `storage:read` pour la consultation. Pour le jeu de démo, l’objet correspondant est `recipes/demo-carottes/photo.webp`, à charger avec une clé d’écriture distincte. [Configuration des identifiants de stockage Neon](https://neon.com/docs/storage/authentication)
 
 Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste et les fiches lisent la base après vérification de la session du seul compte admin. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
 
@@ -87,7 +88,7 @@ npm run import:firebase -- "/chemin/snapshot.json" "/chemin/recipe-images"
 
 Le script valide les références et le chargement du SQL dans PostgreSQL en mémoire. Il affiche ensuite les décomptes et l’emplacement d’un dossier temporaire contenant `import.sql`, les photos sous `objects/recipes/` et `manifest.json`. Le manifeste associe chaque photo à son nom Firebase, sa clé Neon et son empreinte SHA-256. Les identifiants et slugs sont conservés. Les photos JPEG, PNG, WebP et AVIF sont copiées octet pour octet. Une photo absente, un format non pris en charge ou une référence orpheline interrompt la préparation. Le compte Firebase est recréé séparément dans Neon Auth.
 
-Pour la répétition sur Neon, utilise un bucket privé et une base de test vide avec les deux migrations de `db/` appliquées dans l’ordre. Configure un remote rclone `neon-test` avec des identifiants de lecture et d’écriture limités à cet environnement. Depuis le dossier de l’import préparé, si le manifeste contient des photos, copie-les et vérifie leur contenu avant de charger le SQL. [Configurer rclone pour Neon](https://neon.com/docs/storage/rclone)
+Pour la répétition sur Neon, utilise un bucket privé et une base de test vide après `npm run db:migrate`. Configure un remote rclone `neon-test` avec des identifiants de lecture et d’écriture limités à cet environnement. Depuis le dossier de l’import préparé, si le manifeste contient des photos, copie-les et vérifie leur contenu avant de charger le SQL. [Configurer rclone pour Neon](https://neon.com/docs/storage/rclone)
 
 ```sh
 rclone copy --immutable objects "neon-test:$NEON_IMPORT_PHOTO_BUCKET"

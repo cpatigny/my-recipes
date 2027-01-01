@@ -12,6 +12,19 @@ permissions:
 jobs:
   prototype-build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: recipes-fixture
+          POSTGRES_DB: recipes_prisma
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d recipes_prisma"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: prototype/next
@@ -23,6 +36,13 @@ jobs:
           cache: npm
           cache-dependency-path: prototype/next/package-lock.json
       - run: npm ci
+      - name: Verify the Prisma migrations on PostgreSQL
+        env:
+          DIRECT_URL: postgresql://postgres:recipes-fixture@127.0.0.1:5432/recipes_prisma
+        run: |
+          npm run db:migrate
+          npm run db:status
+          npm exec -- prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: npm run lint
       - run: npm test
       - run: npm run build

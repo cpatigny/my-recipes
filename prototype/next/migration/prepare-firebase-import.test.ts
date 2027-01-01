@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { applyMigrations } from '../db/apply-migrations.ts';
 import { createRecipeRepository } from '../server/recipe-repository.ts';
 import { prepareFirebaseImport } from './prepare-firebase-import.ts';
 
@@ -48,8 +49,7 @@ test('prepares and restores records with unchanged IDs, order, text and photos',
 
     const db = new PGlite();
     try {
-      await db.exec(await readFile(new URL('../db/001-recipes.sql', import.meta.url), 'utf8'));
-      await db.exec(await readFile(new URL('../db/002-recipe-editor.sql', import.meta.url), 'utf8'));
+      await applyMigrations(db);
       const sql = await readFile(join(directory, 'import.sql'), 'utf8');
       assert.doesNotMatch(sql, /legacy-user/);
       await db.exec(sql);

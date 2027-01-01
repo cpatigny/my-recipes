@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import sharp from 'sharp';
+import { applyMigrations } from '../db/apply-migrations.ts';
 import { draftSchema, slugFromTitle, type RecipeDraft } from '../editor/recipe-draft.ts';
 import { encodeRecipePhoto } from './recipe-photos.ts';
 import { createRecipeRepository } from './recipe-repository.ts';
@@ -21,9 +22,8 @@ const draft: RecipeDraft = {
 test('create and edit preserve identity and order, reject stale writes and roll back invalid references', async () => {
   const db = new PGlite();
   try {
-    for (const name of ['001-recipes.sql', '002-recipe-editor.sql', 'demo.sql']) {
-      await db.exec(await readFile(new URL(`../db/${name}`, import.meta.url), 'utf8'));
-    }
+    await applyMigrations(db);
+    await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
     const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
       return (await db.query<Row>(statement, parameters)).rows;
     });

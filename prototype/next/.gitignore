@@ -5,3 +5,7 @@ next-env.d.ts
 *.tsbuildinfo
 .vercel/
 test-results/
+generated/
+.env
+.env.*
+!.env.example
