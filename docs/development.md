@@ -1,5 +1,35 @@
 # Vérifier en local
 
+## Développement persistant avec Docker Compose
+
+Depuis la racine avec Node 24, Docker local et Compose v2, lance `npm ci` après le clonage, puis
+`npm run local`. Cette commande démarre les services, applique les migrations Prisma et initialise
+un catalogue vide avec deux recettes. Connecte-toi sur [le port 15373](http://127.0.0.1:15373/connexion)
+avec `admin@example.test` et `recettes-locales`. Modifie « Carottes rôties au tahini » pour tester le tri.
+
+| Usage | PostgreSQL 17 | RustFS (API S3) | Conservation |
+| --- | --- | --- | --- |
+| Manuel | my_recipes_dev, 15432 | recipes-dev, 19000 | Volumes Docker |
+| Playwright | my_recipes_test, 15433 | recipes-test, 19002 | Mémoire temporaire |
+
+Les services écoutent sur 127.0.0.1. Les identifiants locaux sont publics et réservés au développement.
+Le lanceur simule Neon Auth. Il intercepte le transport HTTP de Prisma Neon et exécute les requêtes
+sur PostgreSQL avec pg. Les cibles fixes dans [local.mjs](../rehearsal/local.mjs) ignorent les URL de
+production. Aucun fichier .env requis. Ne configure pas de secrets réels pour ce mode.
+
+- `npm run docker:up` démarre les quatre services. `npm run db:migrate:dev` et `npm run db:seed`
+  permettent de préparer le catalogue séparément. `npm run dev:local` démarre uniquement Next.js.
+- Pour importer une sauvegarde créée par `npm run backup`, pars d'une base locale migrée et vide,
+  avant le premier seed. Lance `npm run db:restore:dev -- "chemin/vers/le/dossier-avec-manifest"`
+  puis `npm run dev:local`. Une base déjà remplie bloque la restauration. Garde les données hors du dépôt.
+- Après `npx playwright install chromium`, lance `npm run test:integration` pour recréer uniquement
+  les services de test, appliquer les migrations et exécuter Playwright. Ne lance pas les deux suites
+  Playwright simultanément. Elles partagent le port 15372.
+- Arrête Next.js avec Ctrl+C puis lance `npm run docker:down`. Les volumes de développement restent
+  disponibles au prochain démarrage. N'ajoute pas `-v`, qui supprimerait ces volumes.
+
+## Essai temporaire sans Docker
+
 Utilise Node 24 depuis la racine du dépôt. Garde les identifiants réels hors du terminal de développement et des fichiers `.env*`. Le serveur d’essai configure ses propres services fictifs.
 
 ```sh

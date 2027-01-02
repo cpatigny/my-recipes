@@ -4,8 +4,10 @@ import { createServer } from 'node:http';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { accounts, previewPassword } from './accounts.mjs';
+import { localConfig } from './local.mjs';
 
-const { values } = parseArgs({ options: { port: { type: 'string', default: '15371' } } });
+const { values } = parseArgs({ options: { port: { type: 'string', default: '15371' }, docker: { type: 'boolean' } } });
+const test = process.env.MYRECIPES_PLAYWRIGHT === '1';
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid rehearsal port');
 
@@ -54,11 +56,11 @@ const storage = createServer(async (request, response) => {
   response.writeHead(403).end();
 });
 
-await new Promise((resolve, reject) => {
+if (!values.docker) await new Promise((resolve, reject) => {
   storage.once('error', reject);
   storage.listen(0, '127.0.0.1', resolve);
 });
-const storagePort = storage.address().port;
+const storagePort = storage.address()?.port;
 
 const nextCli = fileURLToPath(new URL('../node_modules/next/dist/bin/next', import.meta.url));
 const preload = new URL('./mock-services.mjs', import.meta.url).href;
@@ -71,6 +73,7 @@ const child = spawn(process.execPath, [nextCli, 'dev', '--hostname', '127.0.0.1'
     NODE_OPTIONS: `--import=${preload}`,
     NEXT_TELEMETRY_DISABLED: '1',
     MYRECIPES_LOCAL_PREVIEW: '1',
+    MYRECIPES_DOCKER: values.docker ? '1' : '0',
     MYRECIPES_CATALOG: 'neon',
     DATABASE_URL: 'postgresql://fixture:fixture@sql.example.test/demo',
     NEON_AUTH_BASE_URL: 'https://auth.example.test/auth',
@@ -83,6 +86,7 @@ const child = spawn(process.execPath, [nextCli, 'dev', '--hostname', '127.0.0.1'
     NEON_PHOTO_BUCKET: 'demo-photos',
     NEON_PHOTO_WRITE_KEY_ID: 'fixture-write-key',
     NEON_PHOTO_WRITE_SECRET: 'fixture-write-secret',
+    ...(values.docker ? localConfig(test ? 'test' : 'dev').photo : {}),
   },
 });
 

@@ -6,7 +6,8 @@ const config: NextConfig = {
   env: {
     MYRECIPES_DEMO_BUILD: process.env.NETLIFY === 'true' && process.env.CONTEXT !== 'production' ? '1' : '0',
   },
-  distDir: process.env.MYRECIPES_PLAYWRIGHT === '1' ? '.next-playwright' : '.next',
+  distDir: process.env.MYRECIPES_PLAYWRIGHT === '1' ? '.next-playwright'
+    : process.env.MYRECIPES_DOCKER === '1' ? '.next-local' : '.next',
   agentRules: false,
   experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '2mb' } },
   images: {

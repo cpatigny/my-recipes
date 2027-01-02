@@ -42,6 +42,7 @@ styled-system-static
 
 .next/
 .next-playwright/
+.next-local/
 .netlify/
 next-env.d.ts
 *.tsbuildinfo

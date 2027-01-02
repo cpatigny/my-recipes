@@ -17,7 +17,7 @@ export default defineConfig({
   },
   webServer: {
     env: { MYRECIPES_PLAYWRIGHT: '1' },
-    command: `npm run essai -- --port ${port}`,
+    command: `npm run essai -- --port ${port}${process.env.MYRECIPES_INTEGRATION === '1' ? ' --docker' : ''}`,
     url: `${baseURL}/connexion`,
     reuseExistingServer: false,
     timeout: 120000,
