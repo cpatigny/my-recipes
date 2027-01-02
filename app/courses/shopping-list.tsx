@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import { RecipePicture } from '../ui/recipe-picture';
 import { useEffect, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs, type Key } from 'react-aria-components';
 import { consolidateShoppingList, servingCount, type ShoppingRecipe } from '../../catalog/shopping';
@@ -86,12 +86,10 @@ export function ShoppingList() {
             <li key={item.id} className={flex({
               gap: { base: '0.7rem', xsm: '1rem' }, bg: 'white', p: '0.8rem 0.6rem', rounded: 'xl', mb: '1rem', shadow: 'xs',
             })}>
-              {recipe && recipe.photoVersion != null
-                ? <Image className={cx(thumbnail, css({ objectFit: 'cover' }))}
-                    src={catalogPhoto(recipe.id, recipe.photoVersion).src} width={80} height={80} alt={title} />
-                : <div aria-hidden="true" className={cx(thumbnail, flex({ justify: 'center', align: 'center', bg: 'bg' }))}>
-                    <span className={cx('material-icons-round', css({ color: '#dfdfdf', fontSize: '2rem!' }))}>image</span>
-                  </div>}
+              <RecipePicture className={cx(thumbnail, css({ objectFit: 'cover' }))}
+                placeholderClass={cx(thumbnail, css({ bg: 'bg', '& > span': { fontSize: '2rem!' } }))}
+                src={recipe?.photoVersion ? catalogPhoto(recipe.id, recipe.photoVersion).src : undefined}
+                width={80} height={80} alt={recipe?.photoVersion ? title : ''} />
               <div className={flex({ direction: 'column', gap: '0.8rem', minW: '0' })}>
                 {recipe ? <Link href={recipeHref(recipe.slug)} className={css({
                   color: 'text', fontSize: { base: '1rem', xsm: '1.1rem' }, fontWeight: '600',
