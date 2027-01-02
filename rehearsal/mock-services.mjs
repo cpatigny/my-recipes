@@ -5,13 +5,16 @@ import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations } from '../db/apply-migrations.ts';
 import { accounts, previewPassword } from './accounts.mjs';
 import { localConnection } from './local.mjs';
+import { postgresSessions, sessionDuration } from './sessions.mjs';
 
 if (process.env.MYRECIPES_LOCAL_PREVIEW !== '1' || process.env.DATABASE_URL !== 'postgresql://fixture:fixture@sql.example.test/demo') {
   throw new Error('The rehearsal requires the isolated preview environment');
 }
 
 const cookieName = '__Secure-neon-auth.session_token';
-const sessions = new Map();
+const docker = process.env.MYRECIPES_DOCKER === '1';
+const sessions = docker ? postgresSessions(process.env.MYRECIPES_PLAYWRIGHT === '1' ? 'test' : 'dev') : new Map();
+const maxAge = docker ? sessionDuration(process.env.MYRECIPES_LOCAL_SESSION_HOURS) : 3600;
 const availableAccounts = process.env.MYRECIPES_PLAYWRIGHT === '1' ? accounts : accounts.slice(0, 1);
 let database;
 
@@ -39,10 +42,12 @@ async function authResponse(request, path) {
   const token = request.headers.get('cookie')?.split(';').map(cookie => cookie.trim())
     .find(cookie => cookie.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
   if (path === '/auth/get-session') {
-    return Response.json(sessions.get(token) ?? null);
+    const session = token && await sessions.get(token);
+    const user = session && availableAccounts.find(account => account.id === session.userId);
+    return Response.json(user && Date.parse(session.expiresAt) > Date.now() ? { session, user } : null);
   }
   if (path === '/auth/sign-out') {
-    sessions.delete(token);
+    if (token) await sessions.delete(token);
     return Response.json({ success: true }, { headers: { 'Set-Cookie': sessionCookie('', '; Max-Age=0') } });
   }
   if (path === '/auth/sign-in/email') {
@@ -55,13 +60,13 @@ async function authResponse(request, path) {
       id: randomUUID(),
       token: randomUUID(),
       userId: user.id,
-      expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      expiresAt: new Date(Date.now() + maxAge * 1000).toISOString(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    sessions.set(session.token, { session, user });
+    await sessions.set(session.token, session);
     return Response.json({ token: session.token, user, redirect: false }, {
-      headers: { 'Set-Cookie': sessionCookie(session.token) },
+      headers: { 'Set-Cookie': sessionCookie(session.token, `; Max-Age=${maxAge}`) },
     });
   }
   return Response.json({}, { status: 404 });

@@ -142,8 +142,13 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
         return Math.abs(rect.top + rect.height / 2 - top) < 3 && getComputedStyle(card).opacity === '1';
       }), target)).toBe(true);
   }
+  await expect.poll(async () => (await carrotCard.boundingBox())!.y - end.y).toBeGreaterThanOrEqual(start.height);
+  const insertion = group.locator('li').filter({ hasText: 'sel' });
+  await expect(insertion).toHaveCSS('opacity', '0.4');
+  expect((await insertion.boundingBox())!.y).toBeCloseTo(end.y, 0);
   await page.mouse.up();
   await expect(group.getByRole('button', { name: 'Déplacer l’ingrédient : sel' })).toBeVisible();
+  await expect(group.locator('li').first()).toContainText('sel');
   await group.evaluate(el => el.scrollIntoView({ block: 'center' }));
   const handle = group.getByRole('button', { name: 'Déplacer le groupe : Pour la garniture' });
   const groupTop = (await group.boundingBox())!.y;
@@ -160,6 +165,7 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   const gap = carrotBox.y < saltBox.y ? carrotBox.y + carrotBox.height + 2 : carrotBox.y - 2;
   await page.mouse.move(x, gap);
   await expect.poll(async () => Math.abs((await carrotCard.boundingBox())!.y - saltBox.y)).toBeLessThan(3);
+  await expect(group.locator('li').filter({ hasText: 'sel' })).toHaveCSS('opacity', '0.4');
   await page.keyboard.press('Escape');
   await page.mouse.up();
   const grip = (await handle.boundingBox())!;
@@ -190,6 +196,13 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await step.press('Enter');
   await page.getByRole('button', { name: 'Supprimer l’étape : Étape à retirer.' }).click();
   const moveStep = page.getByRole('button', { name: 'Déplacer l’étape : Servir chaud.' });
+  const cut = page.getByRole('button', { name: /Déplacer l’étape : Couper/ });
+  const stepRows = page.locator('.editor-preparation li');
+  await moveStep.dragTo(cut);
+  await expect(moveStep).not.toHaveAttribute('aria-pressed', 'true');
+  await expect(stepRows.first()).toContainText('Servir chaud.');
+  await moveStep.dragTo(cut);
+  await expect(stepRows.first()).toContainText('Couper');
   await moveStep.focus();
   await page.keyboard.press('Space');
   await expect(moveStep).toHaveAttribute('aria-pressed', 'true');
@@ -304,6 +317,9 @@ test('les recettes et les courses sont publiques et l’édition reste réservé
   await expect(all).toHaveCSS('background-color', 'rgb(250, 139, 62)');
   await card.hover();
   const cardArt = card.locator('.catalog-card-art');
+  const rendition = new URL(await cardArt.locator('img').evaluate(node => (node as HTMLImageElement).currentSrc));
+  expect(rendition.searchParams.get('q')).toBe('85');
+  expect(Number(rendition.searchParams.get('w'))).toBeGreaterThanOrEqual(350 * 4 / 3 * 1.1);
   await expect(cardArt).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(cardArt).toHaveCSS('transform', 'none');

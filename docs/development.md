@@ -17,6 +17,21 @@ Le lanceur simule Neon Auth. Il intercepte le transport HTTP de Prisma Neon et e
 sur PostgreSQL avec pg. Les cibles fixes dans [local.mjs](../rehearsal/local.mjs) ignorent les URL de
 production. Aucun fichier .env requis. Ne configure pas de secrets réels pour ce mode.
 
+### Sessions locales
+
+Le formulaire appelle le SDK Neon Auth comme en production. Le lanceur intercepte les appels
+à `auth.example.test` et simule la connexion, la lecture de session et la déconnexion.
+Le serveur Better Auth hébergé par Neon ne reçoit aucun de ces appels. Utilise uniquement
+le compte fictif local. L'application vérifie toujours l'identifiant de l'administrateur.
+
+En mode Docker, le navigateur conserve un cookie HttpOnly et PostgreSQL enregistre une empreinte
+du jeton dans `rehearsal.sessions`. Les sessions survivent au redémarrage de Next.js et aux
+redémarrages des conteneurs de développement avec leurs volumes. La déconnexion supprime la ligne.
+La durée est de 24 heures à partir de la connexion. Pour la changer, définis par exemple
+`$env:MYRECIPES_LOCAL_SESSION_HOURS = "48"` dans PowerShell avant de lancer `npm run local`
+(1 à 720 heures). Le réglage s'applique aux nouvelles connexions. Les sessions sont exclues des
+sauvegardes du catalogue. Le mode temporaire `npm run essai` conserve ses sessions en mémoire.
+
 - `npm run docker:up` démarre les quatre services. `npm run db:migrate:dev` et `npm run db:seed`
   permettent de préparer le catalogue séparément. `npm run dev:local` démarre uniquement Next.js.
 - Pour importer une sauvegarde créée par `npm run backup`, pars d'une base locale migrée et vide,

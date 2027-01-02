@@ -86,4 +86,7 @@ if (test) {
 if (test || action === 'migrate') run('node_modules/prisma/build/index.js', 'migrate', 'deploy');
 if (test || action === 'seed' || (action === 'restore' && directory)) await populate();
 else if (action !== 'migrate') throw new Error('Expected migrate, seed, integration or restore <directory>');
-if (test) run('node_modules/@playwright/test/cli.js', 'test');
+if (test) {
+  run('--test', 'rehearsal/sessions.test.mjs');
+  run('node_modules/@playwright/test/cli.js', 'test');
+}

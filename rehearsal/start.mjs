@@ -5,11 +5,16 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { accounts, previewPassword } from './accounts.mjs';
 import { localConfig } from './local.mjs';
+import { prepareSessions, sessionDuration } from './sessions.mjs';
 
 const { values } = parseArgs({ options: { port: { type: 'string', default: '15371' }, docker: { type: 'boolean' } } });
 const test = process.env.MYRECIPES_PLAYWRIGHT === '1';
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid rehearsal port');
+if (values.docker) {
+  sessionDuration(process.env.MYRECIPES_LOCAL_SESSION_HOURS);
+  await prepareSessions(test ? 'test' : 'dev');
+}
 
 const demoPhoto = await readFile(new URL('../public/images/carottes-roties.webp', import.meta.url));
 const photos = new Map([['/demo-photos/recipes/demo-carottes/photo.webp', demoPhoto]]);

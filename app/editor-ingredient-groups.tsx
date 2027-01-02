@@ -39,8 +39,18 @@ const ingredientCollision: CollisionDetection = args => {
   const rows = hits.filter(hit => !String(hit.id).startsWith('container:'));
   if (rows.length) return rows;
 
-  // Split the space between adjacent rows instead of resetting the whole sort in each gap.
+  // In a different list, its padding and gaps target the next row, or the end.
   const { x, y } = args.pointerCoordinates;
+  const destination = hits[0]?.data?.droppableContainer.data.current?.items as string[] | undefined;
+  if (destination && !destination.includes(String(args.active.id))) {
+    const next = destination.find(id => {
+      const rect = args.droppableRects.get(id);
+      return rect && y < rect.bottom;
+    });
+    return next ? [{ id: next }] : hits;
+  }
+
+  // Split the space between adjacent rows instead of resetting the whole sort in each gap.
   const ids: string[] = args.active.data.current?.sortable?.items ?? [];
   for (let i = 1; i < ids.length; i++) {
     const above = args.droppableRects.get(ids[i - 1]);
@@ -58,23 +68,36 @@ type IngredientCardProps = {
 };
 
 function IngredientCard(props: IngredientCardProps) {
-  const sortable = useSortable({ id: itemId(props.item.id) });
-  return <IngredientCardView {...props} sortable={sortable} />;
+  const sortable = useSortable({ id: itemId(props.item.id), data: { ingredient: props.item, options: props.options } });
+  const { active, items, index, overIndex } = sortable;
+  const shift = active && String(active.id).startsWith('ingredient:') && !items.includes(active.id)
+    && overIndex >= 0 && index >= overIndex;
+  return (
+    <>
+      {shift && index === overIndex && <IngredientCardView item={active.data.current?.ingredient}
+        options={props.options} placeholder />}
+      <IngredientCardView {...props} sortable={sortable} shift={!!shift} />
+    </>
+  );
 }
 
-function IngredientCardView({ item, options, edit, remove, sortable }: IngredientCardProps & {
+function IngredientCardView({ item, options, edit, remove, sortable, shift, placeholder }: IngredientCardProps & {
   sortable?: ReturnType<typeof useSortable>;
+  shift?: boolean;
+  placeholder?: boolean;
 }) {
   const { amount, description } = editorIngredientText(item, options);
   const label = [amount, description].filter(Boolean).join(' ');
   return (
-    <li ref={sortable?.setNodeRef} className={flex({
+    <li ref={sortable?.setNodeRef} aria-hidden={placeholder} inert={placeholder} className={flex({
       align: 'center', justify: 'space-between', listStyle: 'none', bg: 'white', pr: '1.1rem',
       rounded: '0.8rem', shadow: '0 0 0 1px rgba(63, 63, 68, 0.05), 0 1px 3px 0 rgba(34, 33, 81, 0.15)',
       w: '100%', '&:not(:last-child)': { mb: '1rem' },
     })} style={{
-      opacity: sortable?.isDragging ? 0 : undefined,
-      transform: CSS.Transform.toString(sortable?.transform ?? null), transition: sortable?.transition,
+      position: placeholder ? 'absolute' : undefined,
+      opacity: placeholder ? 0.4 : sortable?.isDragging ? (sortable.overIndex >= 0 ? 0.4 : 0) : undefined,
+      transform: shift ? 'translateY(var(--insert-space))' : CSS.Transform.toString(sortable?.transform ?? null),
+      transition: shift ? 'transform 150ms ease' : sortable?.transition,
     }}>
       <button {...sortable?.attributes} {...sortable?.listeners} ref={sortable?.setActivatorNodeRef} type="button"
         aria-label={`Déplacer l’ingrédient : ${label}`}
@@ -162,7 +185,7 @@ function IngredientPreview({ draft, options }: { draft: RecipeDraft; options: Ed
 
   return (
     <DragOverlay dropAnimation={null}>
-      <div inert>
+      <div aria-hidden="true" inert>
         {group ? (
           <IngredientGroupView group={group}>
             <div className={groupBody}>{cards}</div>
@@ -174,7 +197,14 @@ function IngredientPreview({ draft, options }: { draft: RecipeDraft; options: Ed
 }
 
 function IngredientContainer({ id, items, children }: { id: string; items: Ingredient[]; children: ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({ id: containerId(id) });
+  const ids = items.map(item => itemId(item.id));
+  const { setNodeRef, isOver, active, over } = useDroppable({ id: containerId(id), data: { items: ids } });
+  const receiving = active && String(active.id).startsWith('ingredient:') && !ids.includes(String(active.id))
+    && (isOver || ids.includes(String(over?.id)));
+  const space = receiving ? `calc(${active.rect.current.initial?.height ?? 0}px + 1rem)` : undefined;
+  const append = receiving && isOver && (
+    <IngredientCardView item={active.data.current?.ingredient} options={active.data.current?.options} placeholder />
+  );
   // Use the heading as a drop target without inserting space above the groups.
   if (!id && !items.length) {
     return (
@@ -182,14 +212,22 @@ function IngredientContainer({ id, items, children }: { id: string; items: Ingre
         <div ref={setNodeRef} data-over={isOver} className={css({
           position: 'absolute', bottom: '100%', w: '100%', h: '1.5rem', pointerEvents: 'none',
           '&[data-over=true]': { borderBottom: '2px solid currentColor' },
-        })} />
+        })}>
+          {append && <ul className={css({ position: 'relative' })}>{append}</ul>}
+        </div>
       </div>
     );
   }
   return (
     <div ref={setNodeRef} data-over={isOver} className={id ? groupBody : css({ m: '1.2rem 0 1.5rem' })}>
-      <SortableContext items={items.map(item => itemId(item.id))} strategy={verticalListSortingStrategy}>
-        {items.length > 0 ? <ul>{children}</ul> : id && <p className={secondary}>Ce groupe ne contient aucun ingrédient</p>}
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        {items.length > 0 || append ? (
+          <ul className={css({ position: 'relative' })}
+            style={{ '--insert-space': space, paddingBottom: space } as React.CSSProperties}>
+            {children}
+            {append}
+          </ul>
+        ) : <p className={secondary}>Ce groupe ne contient aucun ingrédient</p>}
       </SortableContext>
     </div>
   );
@@ -276,9 +314,14 @@ export function EditorIngredientGroups({ draft, options, patch }: {
     if (from === -1) return;
     const to = draft.ingredients.findIndex(item => itemId(item.id) === over.id);
     if (to >= 0) {
-      const ingredients = draft.ingredients.map((item, index) =>
-        index === from ? { ...item, groupId: draft.ingredients[to].groupId } : item);
-      patch({ ingredients: arrayMove(ingredients, from, to) });
+      const target = draft.ingredients[to];
+      if (draft.ingredients[from].groupId === target.groupId) {
+        patch({ ingredients: arrayMove(draft.ingredients, from, to) });
+        return;
+      }
+      const ingredients = draft.ingredients.filter((_, index) => index !== from);
+      ingredients.splice(ingredients.indexOf(target), 0, { ...draft.ingredients[from], groupId: target.groupId });
+      patch({ ingredients });
     } else {
       const id = ['', ...draft.groups.map(group => group.id)].find(id => containerId(id) === over.id);
       if (id === undefined || draft.ingredients[from].groupId === id) return;

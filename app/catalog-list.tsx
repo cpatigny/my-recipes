@@ -131,7 +131,7 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, i
         {ordered.slice(0, limit).map(recipe => {
           const id = recipe.id;
           return (
-            <CatalogCard key={recipe.slug} recipe={recipe} compact={compact}
+            <CatalogCard key={recipe.slug} recipe={recipe} compact={compact} count={ordered.length}
               inList={shoppingItems.some(item => item.id === id)} category={isSearching ? null : activeCategory}
               toggle={() => {
                 if (!id) return;
