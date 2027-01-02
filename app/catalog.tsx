@@ -9,7 +9,6 @@ import { createNeonRecipeRepository } from '../server/recipe-repository';
 import { CatalogList } from './catalog-list';
 import type { RecipeCard } from './catalog-card';
 import type { CatalogCategory } from './catalog-controls';
-import { catalogPhoto } from './recipe-presentation';
 import { recipes } from './recipes';
 import { CarnetHeader } from './admin/admin-screen';
 import { SignOutForm } from './admin/sign-out-form';
@@ -19,22 +18,16 @@ import './catalog-appearance.css';
 export async function Catalog({ categorySlug = null }: { categorySlug?: string | null }) {
   await connection();
   const hasCatalog = usesNeonCatalog();
-  const isAdmin = hasCatalog && Boolean(await getCatalogAdmin());
+  let isAdmin = false;
   let cards: RecipeCard[];
   let categories: CatalogCategory[] = [];
 
   if (hasCatalog) {
     const repository = createNeonRecipeRepository();
-    const [recipes, catalogCategories] = await Promise.all([repository.list(), repository.listCategories()]);
-    categories = catalogCategories;
-    cards = recipes.map(recipe => ({
-      slug: recipe.slug,
-      id: recipe.id,
-      title: recipe.title,
-      categorySlug: recipe.categorySlug,
-      servings: recipe.servings,
-      photo: recipe.photoKey ? catalogPhoto(recipe.slug, recipe.revision) : null,
-    }));
+    const [snapshot, admin] = await Promise.all([repository.catalog(), getCatalogAdmin()]);
+    isAdmin = Boolean(admin);
+    categories = snapshot.categories;
+    cards = snapshot.recipes;
   } else {
     cards = recipes.map(recipe => ({
       slug: recipe.slug,
@@ -67,7 +60,7 @@ export async function Catalog({ categorySlug = null }: { categorySlug?: string |
           <p className={css({ color: 'white' })}>Made by Clément</p>
           {isAdmin
             ? <SignOutForm label="Déconnexion" className={css({ color: 'white', p: '0.0625rem 0.375rem', cursor: 'pointer' })} />
-            : <Link href="/admin" className={css({ color: 'white' })}>Admin</Link>}
+            : <Link prefetch={false} href="/admin" className={css({ color: 'white' })}>Admin</Link>}
         </footer>
       </Container>
     </div>

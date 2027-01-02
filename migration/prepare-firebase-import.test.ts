@@ -56,7 +56,7 @@ test('prepares and restores records with unchanged IDs, order, text and photos',
       const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
         return (await db.query<Row>(statement, parameters)).rows;
       });
-      assert.deepEqual((await repository.list()).map(recipe => recipe.id), [
+      assert.deepEqual((await repository.catalog()).recipes.map(recipe => recipe.id), [
         'demo-tomato-pasta', 'demo-tomato-salad',
       ]);
       const recipe = await repository.findBySlug('pates-a-la-tomate');
@@ -70,7 +70,7 @@ test('prepares and restores records with unchanged IDs, order, text and photos',
       assert.equal((await repository.findBySlug('salade-de-tomates'))?.photoKey, null);
       await assert.rejects(db.exec(sql), /requires empty recipe tables/);
       await db.exec('ROLLBACK');
-      assert.equal((await repository.list()).length, 2);
+      assert.equal((await repository.catalog()).recipes.length, 2);
     } finally {
       await db.close();
     }

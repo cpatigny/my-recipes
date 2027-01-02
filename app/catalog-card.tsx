@@ -2,22 +2,25 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { css, cx } from '../styled-system/css';
 import { grid } from '../styled-system/patterns';
-import { recipeHref, type RecipePhoto } from './recipe-presentation';
+import { catalogPhoto, recipeHref, type RecipePhoto } from './recipe-presentation';
+import type { CatalogEntry } from '../server/recipe-repository';
 import { Button } from './ui/button';
 
-export interface RecipeCard {
+export type RecipeCard = CatalogEntry | {
   slug: string;
-  id: string | null;
+  id: null;
   title: string;
   categorySlug: string | null;
   servings: string;
   photo: RecipePhoto | null;
-}
+};
 
 export function CatalogCard({ recipe, compact, inList, category, toggle }: {
   recipe: RecipeCard; compact: boolean; inList: boolean; category: string | null; toggle: () => void;
 }) {
   const search = category ? `?categorie=${encodeURIComponent(category)}` : '';
+  const photo = recipe.id === null ? recipe.photo
+    : recipe.photoRevision === null ? null : catalogPhoto(recipe.slug, recipe.photoRevision);
   return (
     <li className={css({ pos: 'relative', minW: 0 })}>
       {recipe.id && !compact && (
@@ -28,7 +31,7 @@ export function CatalogCard({ recipe, compact, inList, category, toggle }: {
           <span className="material-icons-round" aria-hidden="true">{inList ? 'delete_outline' : 'post_add'}</span>
         </Button>
       )}
-      <Link href={recipeHref(recipe.slug) + search} aria-label={`Voir la recette ${recipe.title}`}
+      <Link prefetch={false} href={recipeHref(recipe.slug) + search} aria-label={`Voir la recette ${recipe.title}`}
         className={cx('group', grid({
           placeItems: 'end center', h: { base: '15.625rem', xsm: '21.875rem' },
           shadow: 'rgba(0,0,0,.1) 0px 10px 15px -3px, rgba(0,0,0,.05) 0px 4px 6px -2px',
@@ -46,10 +49,10 @@ export function CatalogCard({ recipe, compact, inList, category, toggle }: {
             '.group:hover &': { transform: 'scale(1.1)' },
           },
         }))}>
-          {recipe.photo && <Image src={recipe.photo.src} alt="" fill sizes="(max-width: 450px) 100vw, 33vw"
-            className={css({ objectFit: 'cover' })} unoptimized={recipe.photo.private} />}
+          {photo && <Image src={photo.src} alt="" fill sizes="(max-width: 450px) 100vw, 33vw"
+            className={css({ objectFit: 'cover' })} unoptimized={photo.private} />}
         </div>
-        {!recipe.photo && (
+        {!photo && (
           <span aria-hidden="true" className={cx('material-icons-round', css({
             color: '#dfdfdf', pos: 'absolute', top: '50%', left: '50%', translate: '-50% -50%', fontSize: '1.5rem!',
           }))}>image</span>
