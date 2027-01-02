@@ -13,7 +13,7 @@ export interface ShoppingRecipe {
   title: string;
   servings: string;
   servingsUnit: string;
-  photoRevision?: number | null;
+  photoVersion?: string | null;
   ingredients: CatalogIngredient[];
 }
 

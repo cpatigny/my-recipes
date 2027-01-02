@@ -1,20 +1,34 @@
 import 'server-only';
+import { usesNeonCatalog } from './catalog-mode.ts';
+import { createRecipePhotoReader } from './recipe-photos.ts';
 
 interface PhotoSource {
   isEnabled: boolean;
-  findPhotoKey: (slug: string) => Promise<string | null>;
-  signPhoto: (key: string) => Promise<string>;
+  findKey: () => Promise<string | null>;
+  read: (key: string) => Promise<{ bytes: Uint8Array; contentType: string }>;
 }
 
-export async function recipePhotoResponse(slug: string, source: PhotoSource) {
-  const headers = { 'Cache-Control': 'private, no-store' };
-  if (!source.isEnabled) return new Response(null, { status: 404, headers });
-
-  const key = await source.findPhotoKey(slug);
-  if (!key) return new Response(null, { status: 404, headers });
-
-  return new Response(null, {
-    status: 307,
-    headers: { ...headers, Location: await source.signPhoto(key) },
+export function servePhoto(findKey: PhotoSource['findKey']) {
+  return recipePhotoResponse({
+    isEnabled: usesNeonCatalog(),
+    findKey,
+    read: key => createRecipePhotoReader()(key),
   });
+}
+
+export async function recipePhotoResponse(source: PhotoSource) {
+  const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
+  const missing = () => new Response(null, { status: 404, headers });
+  if (!source.isEnabled) return missing();
+  try {
+    const key = await source.findKey();
+    if (!key) return missing();
+    const { bytes, contentType } = await source.read(key);
+    return new Response(new Uint8Array(bytes), {
+      headers: { ...headers, 'Content-Type': contentType },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'NoSuchKey') return missing();
+    return new Response(null, { status: 503, headers });
+  }
 }

@@ -13,6 +13,7 @@ export interface RecipeSummary {
   cookTimeMinutes: number | null;
   servings: string;
   servingsUnit: string;
+  photoVersion: string | null;
   photoKey: string | null;
   revision: number;
 }
@@ -39,7 +40,7 @@ export interface RecipeDetail extends RecipeSummary {
 }
 
 export type CatalogEntry = Pick<RecipeSummary, 'id' | 'slug' | 'title' | 'categorySlug' | 'servings'> & {
-  photoRevision: number | null;
+  photoVersion: string | null;
 };
 
 interface CatalogSnapshot {
@@ -47,11 +48,13 @@ interface CatalogSnapshot {
   categories: { slug: string; name: string }[];
 }
 
+const photoVersion = `left(encode(sha256(convert_to(r.photo_key, 'UTF8')), 'hex'), 32)`;
+
 const summaryColumns = `
   r.id, r.slug, r.title, r.category_id AS "categoryId",
   c.name AS "categoryName", c.slug AS "categorySlug",
   r.cook_time_minutes AS "cookTimeMinutes", r.servings,
-  r.servings_unit AS "servingsUnit", r.photo_key AS "photoKey", r.revision
+  r.servings_unit AS "servingsUnit", r.photo_key AS "photoKey", ${photoVersion} AS "photoVersion", r.revision
 `;
 
 const ingredientsColumn = `
@@ -81,7 +84,7 @@ export function createRecipeRepository(query: Query) {
     },
     listShoppingRecipes: (ids: string[]) => query<ShoppingRecipe>(`
       SELECT r.id, r.slug, r.title, r.servings, r.servings_unit AS "servingsUnit",
-        CASE WHEN r.photo_key IS NOT NULL THEN r.revision END AS "photoRevision", ${ingredientsColumn}
+        ${photoVersion} AS "photoVersion", ${ingredientsColumn}
       FROM recipes r
       WHERE r.id IN (SELECT jsonb_array_elements_text($1::jsonb))
     `, [JSON.stringify(ids)]),
@@ -127,6 +130,13 @@ export function createRecipeRepository(query: Query) {
         id, revision, JSON.stringify(recipe), JSON.stringify(groups), JSON.stringify(ingredients), JSON.stringify(steps),
       ]);
     },
+    async findVersionedPhoto(id: string, version: string): Promise<string | null> {
+      const [recipe] = await query<{ photo_key: string }>(
+        `SELECT r.photo_key FROM recipes r WHERE r.id = $1 AND ${photoVersion} = $2`,
+        [id, version],
+      );
+      return recipe?.photo_key ?? null;
+    },
     async findPhotoKey(slug: string): Promise<string | null> {
       const [recipe] = await query<{ photo_key: string | null }>(
         'SELECT photo_key FROM recipes WHERE slug = $1',
@@ -139,7 +149,7 @@ export function createRecipeRepository(query: Query) {
         SELECT COALESCE((
           SELECT jsonb_agg(jsonb_build_object(
             'id', r.id, 'slug', r.slug, 'title', r.title, 'servings', r.servings,
-            'categorySlug', c.slug, 'photoRevision', CASE WHEN r.photo_key IS NOT NULL THEN r.revision END
+            'categorySlug', c.slug, 'photoVersion', ${photoVersion}
           ) ORDER BY r.created_at DESC, r.id)
           FROM recipes r LEFT JOIN recipe_categories c ON c.id = r.category_id
         ), '[]') AS recipes,

@@ -1,13 +1,8 @@
-import { usesNeonCatalog } from '../../../../server/catalog-mode';
-import { recipePhotoResponse } from '../../../../server/recipe-photo-response';
-import { createRecipePhotoSigner } from '../../../../server/recipe-photos';
+import { servePhoto } from '../../../../server/recipe-photo-response';
 import { createNeonRecipeRepository } from '../../../../server/recipe-repository';
 
+// Keep older tabs working without redirecting the browser to the storage provider.
 export async function GET(_request: Request, { params }: RouteContext<'/recette/[slug]/photo'>) {
   const { slug } = await params;
-  return recipePhotoResponse(slug, {
-    isEnabled: usesNeonCatalog(),
-    findPhotoKey: slug => createNeonRecipeRepository().findPhotoKey(slug),
-    signPhoto: key => createRecipePhotoSigner()(key),
-  });
+  return servePhoto(() => createNeonRecipeRepository().findPhotoKey(slug));
 }

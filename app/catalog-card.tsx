@@ -20,7 +20,7 @@ export function CatalogCard({ recipe, compact, inList, category, toggle }: {
 }) {
   const search = category ? `?categorie=${encodeURIComponent(category)}` : '';
   const photo = recipe.id === null ? recipe.photo
-    : recipe.photoRevision === null ? null : catalogPhoto(recipe.slug, recipe.photoRevision);
+    : recipe.photoVersion === null ? null : catalogPhoto(recipe.id, recipe.photoVersion);
   return (
     <li className={css({ pos: 'relative', minW: 0 })}>
       {recipe.id && !compact && (

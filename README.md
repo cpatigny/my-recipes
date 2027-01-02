@@ -35,7 +35,7 @@ Panda CSS génère `styled-system` à l’installation. Le thème est défini da
 
 ## Données et photos
 
-`npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que l’autorisation et la génération d’un lien temporaire pour une photo.
+`npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que les autorisations et le versionnement des photos.
 
 Pour préparer l’intégration, utilise la branche Neon `test` et un bucket privé sur cette branche. Depuis la racine du dépôt, renseigne `DIRECT_URL` dans `.env.local` avec l’URI directe de la branche `test`, sans pooler. Applique les migrations avec Prisma ORM 7.
 
@@ -60,7 +60,7 @@ Dans Netlify, les [fonctions réservent les variables de région et d’identifi
 
 Avec `MYRECIPES_CATALOG=neon` dans l’environnement serveur, la liste, les fiches et les courses utilisent Neon et sont accessibles sans compte. Sans ce réglage, les écrans utilisent le jeu de démonstration public. Active le réglage sur l’environnement de validation une fois les variables PostgreSQL, stockage et Auth renseignées.
 
-Les photos des recettes sont servies par `/recette/:slug/photo`. Cette route publique retrouve la clé de la photo associée à la recette puis redirige vers un lien valable deux minutes. Le bucket reste privé. Le navigateur charge la photo directement, avec l’optimisation et la mise en cache partagée de Next.js désactivées pour cette route. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files)
+Les cartes, fiches et listes de courses partagent une URL publique `/photos/:id/:version`. La version dépend uniquement de la clé de stockage. Chaque remplacement crée un objet distinct. La route vérifie que la recette référence toujours cette version puis lit le fichier côté serveur avec la clé de lecture. Le bucket reste privé. Le navigateur ne reçoit aucune URL signée. Les anciens onglets peuvent encore demander `/recette/:slug/photo`. [Accès utilisateur aux fichiers Neon](https://neon.com/docs/storage/user-files)
 
 Le compte admin peut ajouter et modifier une recette dans le catalogue Neon. Le serveur enregistre la recette, les groupes, les ingrédients et les étapes dans une seule transaction. Une modification faite depuis un ancien formulaire est refusée pour préserver les changements enregistrés depuis son ouverture. Pour les nouveaux fichiers, configure `NEON_PHOTO_WRITE_KEY_ID` et `NEON_PHOTO_WRITE_SECRET` avec une clé d’écriture distincte. Les photos de 1 Mo maximum sont encodées en WebP. Les anciens objets restent dans le bucket après un remplacement ou un retrait.
 
