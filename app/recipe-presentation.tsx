@@ -16,8 +16,8 @@ export function formatCookTime(minutes: number) {
   return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`;
 }
 
-export function catalogPhoto(slug: string, revision: number): RecipePhoto {
-  return { src: `${recipeHref(slug)}/photo?v=${revision}`, alt: '', private: true };
+export function catalogPhoto(id: string, version: string): RecipePhoto {
+  return { src: `/photos/${encodeURIComponent(id)}/${version}`, alt: '', private: true };
 }
 
 export function RecipeImage({ photo }: { photo: RecipePhoto }) {

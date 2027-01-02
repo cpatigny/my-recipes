@@ -63,7 +63,7 @@ async function loadRecipe(slug: string) {
     createdOn: recipe.createdOn,
     categoryName: recipe.categoryName,
     servings: null,
-    photo: recipe.photoKey ? { ...catalogPhoto(recipe.slug, recipe.revision), alt: recipe.title } : null,
+    photo: recipe.photoVersion ? { ...catalogPhoto(recipe.id, recipe.photoVersion), alt: recipe.title } : null,
     ingredients: [],
     steps: recipe.steps,
   };

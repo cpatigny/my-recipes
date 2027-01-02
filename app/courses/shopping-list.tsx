@@ -86,9 +86,9 @@ export function ShoppingList() {
             <li key={item.id} className={flex({
               gap: { base: '0.7rem', xsm: '1rem' }, bg: 'white', p: '0.8rem 0.6rem', rounded: 'xl', mb: '1rem', shadow: 'xs',
             })}>
-              {recipe && recipe.photoRevision != null
+              {recipe && recipe.photoVersion != null
                 ? <Image className={cx(thumbnail, css({ objectFit: 'cover' }))}
-                    src={catalogPhoto(recipe.slug, recipe.photoRevision).src} width={80} height={80} alt={title} unoptimized />
+                    src={catalogPhoto(recipe.id, recipe.photoVersion).src} width={80} height={80} alt={title} unoptimized />
                 : <div aria-hidden="true" className={cx(thumbnail, flex({ justify: 'center', align: 'center', bg: 'bg' }))}>
                     <span className={cx('material-icons-round', css({ color: '#dfdfdf', fontSize: '2rem!' }))}>image</span>
                   </div>}
