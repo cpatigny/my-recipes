@@ -1,6 +1,6 @@
 import {
-  closestCorners, DndContext, KeyboardSensor, MouseSensor, pointerWithin, TouchSensor,
-  useDroppable, useSensor, useSensors,
+  closestCorners, DndContext, DragOverlay, KeyboardSensor, MouseSensor, pointerWithin, TouchSensor,
+  useDndMonitor, useDroppable, useSensor, useSensors,
 } from '@dnd-kit/core';
 import type { CollisionDetection, DragEndEvent } from '@dnd-kit/core';
 import {
@@ -34,26 +34,49 @@ const ingredientCollision: CollisionDetection = args => {
   const droppableContainers = args.droppableContainers.filter(container =>
     String(container.id).startsWith('group:') === groupDrag);
   const candidates = { ...args, droppableContainers };
-  return args.pointerCoordinates ? pointerWithin(candidates) : closestCorners(candidates);
+  if (!args.pointerCoordinates) return closestCorners(candidates);
+  const hits = pointerWithin(candidates);
+  const rows = hits.filter(hit => !String(hit.id).startsWith('container:'));
+  if (rows.length) return rows;
+
+  // Split the space between adjacent rows instead of resetting the whole sort in each gap.
+  const { x, y } = args.pointerCoordinates;
+  const ids: string[] = args.active.data.current?.sortable?.items ?? [];
+  for (let i = 1; i < ids.length; i++) {
+    const above = args.droppableRects.get(ids[i - 1]);
+    const below = args.droppableRects.get(ids[i]);
+    if (!above || !below || y < above.bottom || y > below.top) continue;
+    if (x < Math.max(above.left, below.left) || x > Math.min(above.right, below.right)) continue;
+    return [{ id: y - above.bottom < below.top - y ? ids[i - 1] : ids[i] }];
+  }
+  return hits;
 };
 
-function IngredientCard({ item, options, edit, remove }: {
-  item: Ingredient; options: EditorOptions; edit: () => void; remove: () => void;
+type IngredientCardProps = {
+  item: Ingredient; options: EditorOptions;
+  edit?: () => void; remove?: () => void;
+};
+
+function IngredientCard(props: IngredientCardProps) {
+  const sortable = useSortable({ id: itemId(props.item.id) });
+  return <IngredientCardView {...props} sortable={sortable} />;
+}
+
+function IngredientCardView({ item, options, edit, remove, sortable }: IngredientCardProps & {
+  sortable?: ReturnType<typeof useSortable>;
 }) {
   const { amount, description } = editorIngredientText(item, options);
   const label = [amount, description].filter(Boolean).join(' ');
-  const sortable = useSortable({ id: itemId(item.id) });
   return (
-    <li ref={sortable.setNodeRef} className={flex({
+    <li ref={sortable?.setNodeRef} className={flex({
       align: 'center', justify: 'space-between', listStyle: 'none', bg: 'white', pr: '1.1rem',
       rounded: '0.8rem', shadow: '0 0 0 1px rgba(63, 63, 68, 0.05), 0 1px 3px 0 rgba(34, 33, 81, 0.15)',
       w: '100%', '&:not(:last-child)': { mb: '1rem' },
     })} style={{
-      position: sortable.isDragging ? 'relative' : undefined,
-      zIndex: sortable.isDragging ? 1 : undefined,
-      transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition,
+      opacity: sortable?.isDragging ? 0 : undefined,
+      transform: CSS.Transform.toString(sortable?.transform ?? null), transition: sortable?.transition,
     }}>
-      <button {...sortable.attributes} {...sortable.listeners} ref={sortable.setActivatorNodeRef} type="button"
+      <button {...sortable?.attributes} {...sortable?.listeners} ref={sortable?.setActivatorNodeRef} type="button"
         aria-label={`Déplacer l’ingrédient : ${label}`}
         className={css({
           w: '100%', p: '0.55rem 0 0.55rem 1.1rem', textAlign: 'left', overflowWrap: 'anywhere',
@@ -71,18 +94,26 @@ function IngredientCard({ item, options, edit, remove }: {
   );
 }
 
-function IngredientGroup({ group, children, edit, remove }: {
-  group: Group; children: ReactNode; edit: () => void; remove: () => void;
+type IngredientGroupProps = {
+  group: Group; children: ReactNode;
+  edit?: () => void; remove?: () => void;
+};
+
+function IngredientGroup(props: IngredientGroupProps) {
+  const sortable = useSortable({ id: groupId(props.group.id) });
+  return <IngredientGroupView {...props} sortable={sortable} />;
+}
+
+function IngredientGroupView({ group, children, edit, remove, sortable }: IngredientGroupProps & {
+  sortable?: ReturnType<typeof useSortable>;
 }) {
-  const sortable = useSortable({ id: groupId(group.id) });
   return (
-    <section ref={sortable.setNodeRef} aria-label={group.name} className={css({
+    <section ref={sortable?.setNodeRef} aria-label={group.name} className={css({
       border: '1px solid rgba(0,0,0,.1)', rounded: '1rem',
       '&:not(:last-child)': { mb: '1.5rem' },
     })} style={{
-      position: sortable.isDragging ? 'relative' : undefined,
-      zIndex: sortable.isDragging ? 2 : undefined,
-      transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition,
+      opacity: sortable?.isDragging ? 0 : undefined,
+      transform: CSS.Transform.toString(sortable?.transform ?? null), transition: sortable?.transition,
     }}>
       <div className={flex({
         justify: 'space-between', align: 'center', p: '0.4rem 0.6rem 0.4rem 1rem',
@@ -97,7 +128,7 @@ function IngredientGroup({ group, children, edit, remove }: {
             aria-label={`Supprimer le groupe : ${group.name}`} onClick={remove}>
             <span aria-hidden="true" className={cx('material-icons-round', css({ fontSize: '1.2rem!' }))}>clear</span>
           </Button>
-          <Button {...sortable.attributes} {...sortable.listeners} ref={sortable.setActivatorNodeRef}
+          <Button {...sortable?.attributes} {...sortable?.listeners} ref={sortable?.setActivatorNodeRef}
             type="button" visual="grey" ml="0.7rem" p="0.6rem 0.3rem" rounded="0.3rem!" cursor="grab"
             touchAction="none" aria-label={`Déplacer le groupe : ${group.name}`}>
             <span aria-hidden="true" className={cx('material-icons-round', css({ fontSize: '1.2rem!' }))}>drag_indicator</span>
@@ -109,17 +140,54 @@ function IngredientGroup({ group, children, edit, remove }: {
   );
 }
 
-function IngredientContainer({ id, items, children }: { id: string; items: Ingredient[]; children: ReactNode }) {
-  const { setNodeRef, isOver, active } = useDroppable({ id: containerId(id) });
+const groupBody = css({
+  p: '0.8rem 1rem', bg: '#f9f9f9', rounded: '0 0 0.8rem 0.8rem',
+  '&[data-over=true]': { bg: '#f3f3f3' },
+});
+
+// Keep the preview independent of the current list, even over gaps or another group.
+function IngredientPreview({ draft, options }: { draft: RecipeDraft; options: EditorOptions }) {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  useDndMonitor({
+    onDragStart: ({ active }) => setActiveId(String(active.id)),
+    onDragEnd: () => setActiveId(null),
+    onDragCancel: () => setActiveId(null),
+  });
+  if (!activeId) return <DragOverlay dropAnimation={null} />;
+  const group = draft.groups.find(row => groupId(row.id) === activeId);
+  const items = draft.ingredients.filter(row => group ? row.groupId === group.id : itemId(row.id) === activeId);
+  const cards = items.length ? (
+    <ul>{items.map(item => <IngredientCardView key={item.id} item={item} options={options} />)}</ul>
+  ) : <p className={secondary}>Ce groupe ne contient aucun ingrédient</p>;
+
   return (
-    <div ref={setNodeRef} data-over={isOver} data-empty={!items.length} data-dragging={!!active} className={id ? css({
-      p: '0.8rem 1rem', bg: '#f9f9f9', rounded: '0 0 0.8rem 0.8rem',
-      '&[data-over=true]': { bg: '#f3f3f3' },
-    }) : css({
-      m: '1.2rem 0 1.5rem',
-      '&[data-empty=true]': { m: '0' },
-      '&[data-empty=true][data-dragging=true]': { minH: '1.5rem' },
-    })}>
+    <DragOverlay dropAnimation={null}>
+      <div inert>
+        {group ? (
+          <IngredientGroupView group={group}>
+            <div className={groupBody}>{cards}</div>
+          </IngredientGroupView>
+        ) : cards}
+      </div>
+    </DragOverlay>
+  );
+}
+
+function IngredientContainer({ id, items, children }: { id: string; items: Ingredient[]; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: containerId(id) });
+  // Use the heading as a drop target without inserting space above the groups.
+  if (!id && !items.length) {
+    return (
+      <div className={css({ position: 'relative' })}>
+        <div ref={setNodeRef} data-over={isOver} className={css({
+          position: 'absolute', bottom: '100%', w: '100%', h: '1.5rem', pointerEvents: 'none',
+          '&[data-over=true]': { borderBottom: '2px solid currentColor' },
+        })} />
+      </div>
+    );
+  }
+  return (
+    <div ref={setNodeRef} data-over={isOver} className={id ? groupBody : css({ m: '1.2rem 0 1.5rem' })}>
       <SortableContext items={items.map(item => itemId(item.id))} strategy={verticalListSortingStrategy}>
         {items.length > 0 ? <ul>{children}</ul> : id && <p className={secondary}>Ce groupe ne contient aucun ingrédient</p>}
       </SortableContext>
@@ -258,6 +326,7 @@ export function EditorIngredientGroups({ draft, options, patch }: {
                 }}>{cards(group.id)}</IngredientGroup>
             ))}
           </SortableContext>
+          <IngredientPreview draft={draft} options={options} />
         </DndContext>
       </Block>
       {editing?.mode === 'ingredient' && <EditorDialog title="Modifier ingrédient" close={close}>
