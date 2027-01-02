@@ -7,6 +7,10 @@ import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations } from '../db/apply-migrations.ts';
 import { exportBackup, restoreBackup, snapshotSql, verifyBackup, type Statement } from './backup.ts';
 
+test('blocks a backup inside the repository before reading storage', async () => {
+  await assert.rejects(exportBackup(process.cwd(), {}, async () => assert.fail('Unexpected read')), /outside the repository/);
+});
+
 test('backs up and restores the entire catalogue, preserving precision and refusing nonempty targets', async t => {
   const parent = await mkdtemp(join(tmpdir(), 'recipes-test-'));
   const db = new PGlite();

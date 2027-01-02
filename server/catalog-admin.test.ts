@@ -26,6 +26,9 @@ test('manages the catalogue without removing ingredients from existing recipes',
     await catalogue.save('units', { id: 'cuillere', label: 'Cuillère', secondary: 'Cuillères', symbol: null }, true);
     await catalogue.save('units', { id: 'cuillere', label: 'Cuillère à soupe', secondary: 'Cuillères à soupe', symbol: 'c. à s.' }, false);
     const { units } = await recipes.editorOptions();
+    assert.deepEqual((await catalogue.list('units')).find(unit => unit.id === 'cuillere'), {
+      id: 'cuillere', label: 'Cuillère à soupe', secondary: 'Cuillères à soupe', symbol: 'c. à s.',
+    });
     assert.ok(units.some(unit => unit.id === 'cuillere' && unit.symbol === 'c. à s.'));
     assert.equal(await catalogue.remove('units', 'cuillere'), true);
     assert.equal(await catalogue.remove('units', 'cuillere'), false);

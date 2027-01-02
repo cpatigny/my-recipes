@@ -26,10 +26,13 @@ Pour ouvrir la démo publique de l’interface et lancer les vérifications rapi
 npm run dev
 npm run lint
 npm test
+npm run test:coverage
 npm run build
 ```
 
 Le serveur de développement affiche son adresse, généralement `http://localhost:3000`.
+
+Avec la version récente de Node 24 utilisée en CI, `npm run test:coverage` exécute les tests Node et affiche les lignes non couvertes. La CI exige au moins 80 % des lignes, 85 % des branches et 90 % des fonctions sur les fichiers TypeScript de `catalog`, `editor`, `server`, `migration` et `db`, hors tests. Les fichiers jamais chargés comptent pour zéro ligne couverte. Les parcours Playwright vérifient séparément les pages, les actions serveur et les interactions du navigateur. Ils ne contribuent pas à ces pourcentages.
 
 Panda CSS génère `styled-system` à l’installation. Le thème est défini dans `panda-theme.mjs`.
 
