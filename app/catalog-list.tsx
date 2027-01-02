@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { css } from '../styled-system/css';
 import { flex, grid, hstack, stack, wrap } from '../styled-system/patterns';
 import { browseRecipes } from '../catalog/browse';
@@ -39,6 +39,22 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, i
   const [compact, setCompact] = useLocalPreference('zoom-out');
   const shoppingItems = useShoppingItems();
   const results = browseRecipes(cards, search, activeCategory);
+  const loadMore = useRef<HTMLButtonElement>(null);
+  const hasMore = limit < results.length;
+  useEffect(() => {
+    const target = loadMore.current;
+    if (!target || !hasMore || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setLimit(limit + pageSize);
+    }, { rootMargin: '0px 0px 600px' });
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+      observer.takeRecords();
+    };
+  }, [hasMore, limit, search]);
   const ordered = random ? [...results].sort((a, b) => shuffleKey(a.slug, seed) - shuffleKey(b.slug, seed)) : results;
   const isSearching = search.trim().length > 0;
   const categoryCounts = new Map<string, number>();
@@ -126,8 +142,8 @@ export function CatalogList({ cards, categories, activeCategory, categoryName, i
           );
         })}
       </ul>
-      {limit < ordered.length && (
-        <Button type="button" visual="outline" mt="1rem" onClick={() => setLimit(count => count + pageSize)}>
+      {hasMore && (
+        <Button ref={loadMore} type="button" visual="outline" mt="1rem" onClick={() => setLimit(limit + pageSize)}>
           Voir plus de recettes
         </Button>
       )}

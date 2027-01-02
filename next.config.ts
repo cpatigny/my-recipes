@@ -14,6 +14,9 @@ const config: NextConfig = {
   },
   async rewrites() {
     return [
+      // Older Vite tabs can still request these two illustrations after the switch.
+      { source: '/assets/undraw-empty-:hash.svg', destination: '/undraw-empty.svg' },
+      { source: '/assets/undraw-lost-online-:hash.svg', destination: '/undraw-lost-online.svg' },
       { source: '/unit%C3%A9s', destination: '/unites' },
       { source: '/unités', destination: '/unites' },
     ];
