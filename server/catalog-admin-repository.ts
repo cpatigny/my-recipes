@@ -1,49 +1,56 @@
 import 'server-only';
 import type { CatalogEntry, CatalogKind } from '../catalog/admin-catalog.ts';
-import { createNeonQuery, type Query } from './database.ts';
+import { database, type Database } from './database.ts';
 
-const tables = {
-  categories: { table: 'recipe_categories', label: 'name', secondary: 'slug' },
-  ingredients: { table: 'ingredient_details', label: 'name', secondary: 'plural' },
-  units: { table: 'ingredient_units', label: 'singular', secondary: 'plural' },
-} as const;
-
-export function createCatalogAdminRepository(query: Query) {
+export function createCatalogAdminRepository(db: Database) {
   return {
-    list(kind: CatalogKind) {
-      const { table, label, secondary } = tables[kind];
-      const symbol = kind === 'units' ? 'symbol' : 'NULL::text';
-      return query<CatalogEntry>(`
-        SELECT id, ${label} AS label, ${secondary} AS secondary, ${symbol} AS symbol
-        FROM ${table} ORDER BY ${label}, id
-      `);
+    async list(kind: CatalogKind): Promise<CatalogEntry[]> {
+      if (kind === 'units') {
+        const rows = await db.ingredientUnit.findMany({ orderBy: [{ singular: 'asc' }, { id: 'asc' }] });
+        return rows.map(({ id, singular, plural, symbol }) => ({ id, label: singular, secondary: plural, symbol }));
+      }
+      const orderBy = [{ name: 'asc' as const }, { id: 'asc' as const }];
+      if (kind === 'categories') {
+        const rows = await db.recipeCategory.findMany({ orderBy });
+        return rows.map(({ id, name, slug }) => ({ id, label: name, secondary: slug, symbol: null }));
+      }
+      const rows = await db.ingredientDetail.findMany({ orderBy });
+      return rows.map(({ id, name, plural }) => ({ id, label: name, secondary: plural, symbol: null }));
     },
-    async save(kind: CatalogKind, entry: CatalogEntry, creating: boolean) {
-      const { table, label, secondary } = tables[kind];
-      const parameters = [entry.id, entry.label, entry.secondary];
-      if (kind === 'units') parameters.push(entry.symbol);
-      const symbolColumn = kind === 'units' ? ', symbol' : '';
-      const symbolValue = kind === 'units' ? ', $4' : '';
-      const symbolUpdate = kind === 'units' ? ', symbol = $4' : '';
-      const sql = creating
-        ? `INSERT INTO ${table} (id, ${label}, ${secondary}${symbolColumn})
-           VALUES ($1, $2, $3${symbolValue}) RETURNING id`
-        : `UPDATE ${table} SET ${label} = $2, ${secondary} = $3${symbolUpdate}
-           WHERE id = $1 RETURNING id`;
-      return (await query<{ id: string }>(sql, parameters)).length === 1;
+    async save(kind: CatalogKind, { id, label, secondary, symbol }: CatalogEntry, creating: boolean) {
+      const where = { id };
+      if (kind === 'ingredients') {
+        const data = { name: label, plural: secondary };
+        if (!creating) return (await db.ingredientDetail.updateMany({ where, data })).count === 1;
+        await db.ingredientDetail.create({ data: { id, ...data } });
+      } else if (kind === 'categories') {
+        if (!secondary) throw new Error('Missing category slug');
+        const data = { name: label, slug: secondary };
+        if (!creating) return (await db.recipeCategory.updateMany({ where, data })).count === 1;
+        await db.recipeCategory.create({ data: { id, ...data } });
+      } else {
+        if (!secondary) throw new Error('Missing unit plural');
+        const data = { singular: label, plural: secondary, symbol };
+        if (!creating) return (await db.ingredientUnit.updateMany({ where, data })).count === 1;
+        await db.ingredientUnit.create({ data: { id, ...data } });
+      }
+      return true;
     },
     async remove(kind: CatalogKind, id: string) {
-      const { table } = tables[kind];
-      const sql = kind === 'categories'
-        ? `WITH detached AS (
-             UPDATE recipes SET category_id = NULL, revision = revision + 1 WHERE category_id = $1
-           ) DELETE FROM recipe_categories WHERE id = $1 RETURNING id`
-        : `DELETE FROM ${table} WHERE id = $1 RETURNING id`;
-      return (await query<{ id: string }>(sql, [id])).length === 1;
+      const where = { id };
+      if (kind === 'ingredients') return (await db.ingredientDetail.deleteMany({ where })).count === 1;
+      if (kind === 'units') return (await db.ingredientUnit.deleteMany({ where })).count === 1;
+      // Keep detachment and revision changes atomic on the HTTP adapter.
+      const removed = await db.$queryRaw<{ id: string }[]>`
+        WITH detached AS (
+          UPDATE recipes SET category_id = NULL, revision = revision + 1 WHERE category_id = ${id}
+        ) DELETE FROM recipe_categories WHERE id = ${id} RETURNING id
+      `;
+      return removed.length === 1;
     },
   };
 }
 
 export function createNeonCatalogAdminRepository() {
-  return createCatalogAdminRepository(createNeonQuery());
+  return createCatalogAdminRepository(database());
 }

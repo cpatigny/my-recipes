@@ -38,7 +38,7 @@ const storage = createServer(async (request, response) => {
     return;
   }
 
-  if (request.method === 'GET' && url.searchParams.has('X-Amz-Signature')) {
+  if (request.method === 'GET' && request.headers.authorization?.includes('Credential=fixture-read-key/')) {
     const photo = photos.get(url.pathname);
     if (photo) {
       response.writeHead(200, {

@@ -1,0 +1,43 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Paris
+      time: "09:00"
+    open-pull-requests-limit: 4
+    groups:
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+        update-types: ["minor", "patch"]
+      npm-compatible:
+        patterns: ["*"]
+        exclude-patterns: ["prisma", "@prisma/*", "react-aria-components"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Upgrade these together with their runtime or tooling in dedicated PRs.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Keep the ingredient picker regression isolated from routine upgrades.
+      - dependency-name: "react-aria-components"
+        versions: ["1.22.1", "1.23.0"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Paris
+      time: "09:00"
+    groups:
+      actions-compatible:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

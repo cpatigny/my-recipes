@@ -1,10 +1,9 @@
-import Image from 'next/image';
+import { RecipePicture } from './ui/recipe-picture';
 import { css, cx } from '../styled-system/css';
 
 export interface RecipePhoto {
   src: string;
   alt: string;
-  private?: boolean;
 }
 
 export function recipeHref(slug: string) {
@@ -16,20 +15,20 @@ export function formatCookTime(minutes: number) {
   return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`;
 }
 
-export function catalogPhoto(slug: string, revision: number): RecipePhoto {
-  return { src: `${recipeHref(slug)}/photo?v=${revision}`, alt: '', private: true };
+export function catalogPhoto(id: string, version: string): RecipePhoto {
+  return { src: `/photos/${encodeURIComponent(id)}/${version}`, alt: '' };
 }
 
 export function RecipeImage({ photo }: { photo: RecipePhoto }) {
   return (
-    <div className={cx('recipe-photo-frame', css({ pos: 'relative', w: '100%', aspectRatio: '1 / 1' }))}><Image
+    <div className={cx('recipe-photo-frame', css({ pos: 'relative', w: '100%', aspectRatio: '1 / 1' }))}><RecipePicture
+      placeholderClass={css({ pos: 'absolute', inset: '0', rounded: '2xl', bg: '#f5f5f5' })}
       src={photo.src}
       alt={photo.alt}
       fill
       loading="eager"
       sizes="(max-width: 960px) 100vw, 920px"
       className={css({ rounded: '2xl', objectFit: 'cover', objectPosition: 'center' })}
-      unoptimized={photo.private === true}
     /></div>
   );
 }

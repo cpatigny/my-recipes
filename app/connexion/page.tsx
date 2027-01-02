@@ -31,7 +31,7 @@ export default async function SignInPage() {
         bg: '#fefefe',
       })}>
         <h1 className={css({ fontSize: '2.4rem', fontWeight: '700', mb: '1rem' })}>Login</h1>
-        {getCatalogAuth() ? <SignInForm /> : <p>La connexion est indisponible.</p>}
+        {getCatalogAuth(true) ? <SignInForm /> : <p>La connexion est indisponible.</p>}
       </div>
     </Container>
   );

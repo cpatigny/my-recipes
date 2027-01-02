@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import Image from 'next/image';
+import { RecipePicture } from './ui/recipe-picture';
 import { css, cx } from '../styled-system/css';
 import type { EditorOptions, RecipeDraft } from '../editor/recipe-draft';
 import { Button } from './ui/button';
@@ -72,7 +72,8 @@ export function EditorInformation({
             }}>
             <span className="material-icons-round" aria-hidden="true">close</span>
           </Button>
-          <Image src={photo} alt="Photo sélectionnée" width={960} height={720}
+          <RecipePicture src={photo} alt="Photo sélectionnée" width={960} height={720}
+            placeholderClass={css({ w: '100%', aspectRatio: '4 / 3', bg: 'bg' })}
             className={css({ w: '100%', h: 'auto' })} unoptimized />
         </div>
       )}

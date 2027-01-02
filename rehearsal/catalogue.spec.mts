@@ -4,6 +4,22 @@ import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { accounts, previewPassword } from './accounts.mjs';
 
+async function checkPhoto(page: Page, width: number) {
+  const image = page.locator('article img');
+  await expect(image).toHaveAttribute('srcset', /_next\/image\?.+\d+w/);
+  await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const url = new URL(await image.evaluate(node => (node as HTMLImageElement).currentSrc));
+  expect(url.pathname).toBe('/_next/image');
+  const source = url.searchParams.get('url')!;
+  expect(source).toMatch(/^\/photos\/[\w-]+\/[a-f0-9]{32}$/);
+  const download = await page.request.get(source, { maxRedirects: 0 });
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-type']).toBe('image/webp');
+  expect(download.headers()['cache-control']).toContain('immutable');
+  expect((await sharp(await download.body()).metadata()).width).toBe(width);
+  return source;
+}
+
 async function submitLogin(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -154,7 +170,7 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(page.getByRole('img', { name: 'Aperçu de la photo' })).toHaveJSProperty('naturalWidth', 92);
   await page.getByRole('button', { name: 'Créer la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
-  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 92);
+  const firstPhoto = await checkPhoto(page, 92);
   const preparation = page.getByRole('region', { name: 'Préparation' });
   await expect(preparation.locator('strong')).toHaveText('carottes');
   await expect(preparation.locator('.recipe-instructions').first()).toContainText('Servir chaud.');
@@ -171,13 +187,32 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await next.click();
   await page.getByRole('button', { name: 'Modifier la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
-  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 142);
+  const nextPhoto = await checkPhoto(page, 142);
+  expect(nextPhoto).not.toBe(firstPhoto);
+  expect((await page.request.get(firstPhoto)).status()).toBe(404);
 
   await page.getByRole('button', { name: 'Supprimer la recette' }).click();
   await page.getByRole('button', { name: 'Confirmer la suppression' }).click();
   await expect(page).toHaveURL('/');
   expect((await page.request.get(`/recette/${slug}`)).status()).toBe(404);
   expect((await page.request.get(`/recette/${slug}/photo`)).status()).toBe(404);
+  expect((await page.request.get(nextPhoto)).status()).toBe(404);
+});
+
+test('une session expirée interdit l’enregistrement depuis un formulaire déjà ouvert', async ({ page }) => {
+  const name = `Session expirée ${randomUUID().slice(0, 8)}`;
+  await submitLogin(page, accounts[0].email);
+  await expect(page).toHaveURL('/admin');
+  await page.goto('/categories');
+  const form = page.getByRole('region', { name: 'Ajouter une catégorie' });
+  await form.getByLabel('Nom', { exact: true }).fill(name);
+  await page.context().clearCookies();
+  await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page).toHaveURL('/connexion');
+  await submitLogin(page, accounts[0].email);
+  await expect(page).toHaveURL('/admin');
+  await page.goto('/categories');
+  await expect(page.getByRole('listitem').filter({ hasText: name })).toHaveCount(0);
 });
 
 test('un admin gère les catégories depuis le menu mobile', async ({ page }) => {
@@ -307,7 +342,6 @@ test('les recettes et les courses sont publiques et l’édition reste réservé
   await expect(page).toHaveURL('/recette/carottes-roties-au-tahini');
   await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Supprimer la recette' })).toHaveCount(0);
-  expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(200);
   await page.goto('/courses');
   await expect(page.getByRole('link', { name: 'Carottes rôties au tahini' })).toBeVisible();
   await page.getByRole('tab', { name: 'Ingrédients', exact: true }).click();
@@ -318,5 +352,21 @@ test('les recettes et les courses sont publiques et l’édition reste réservé
   for (const route of ['/admin', '/ajouter', '/modifier/carottes-roties-au-tahini', '/compte']) {
     await page.goto(route);
     await expect(page).toHaveURL('/connexion');
+  }
+});
+
+test('les anciennes URL photo acceptent uniquement une révision numérique facultative', async ({ request }) => {
+  const path = '/recette/carottes-roties-au-tahini/photo';
+  for (const suffix of ['?v=0', '?v=42', '']) {
+    const response = await request.get(path + suffix);
+    expect(response.status()).toBe(200);
+    expect(new URL(response.url()).pathname).toBe('/photos/by-slug/carottes-roties-au-tahini/original');
+    expect(response.headers()['cache-control']).toContain('no-store');
+    expect(response.headers()['content-type']).toBe('image/webp');
+  }
+  for (const suffix of ['?extra=1', '?v=1&extra=2', '?v=1&v=2', '?v=', '?v=-1', '?v=abc']) {
+    const response = await request.get(path + suffix);
+    expect(response.status()).toBe(404);
+    expect(response.headers()['cache-control']).toContain('no-store');
   }
 });

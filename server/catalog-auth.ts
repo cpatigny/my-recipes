@@ -4,14 +4,16 @@ import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { selectCatalogAdmin } from './catalog-access.ts';
 import { isDemoBuild } from './catalog-mode.ts';
+import { authRequest, reportFailure } from './diagnostics.ts';
 
-export function getCatalogAuth() {
+export function getCatalogAuth(reportMissing = false) {
   if (isDemoBuild()) return null;
   const { NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET, NEON_ADMIN_USER_ID } = process.env;
   const url = URL.parse(NEON_AUTH_BASE_URL ?? '');
   const adminId = NEON_ADMIN_USER_ID?.trim();
   if (url?.protocol !== 'https:' || !NEON_AUTH_COOKIE_SECRET || !adminId ||
       NEON_AUTH_COOKIE_SECRET.length < 32) {
+    if (reportMissing) reportFailure('auth.config', { code: 'NOT_CONFIGURED' });
     return null;
   }
 
@@ -28,8 +30,8 @@ export async function getCatalogAdmin() {
   const service = getCatalogAuth();
   if (!service) return null;
 
-  const { data, error } = await service.auth.getSession();
-  return error ? null : selectCatalogAdmin(data, service.adminId);
+  const result = await authRequest('auth.session', () => service.auth.getSession());
+  return selectCatalogAdmin(result?.data ?? null, service.adminId);
 }
 
 export async function requireAdmin() {

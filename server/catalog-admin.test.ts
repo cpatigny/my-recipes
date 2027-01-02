@@ -1,3 +1,4 @@
+import { testDatabase } from '../rehearsal/test-database.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -6,21 +7,31 @@ import { applyMigrations } from '../db/apply-migrations.ts';
 import { createCatalogAdminRepository } from './catalog-admin-repository.ts';
 import { createRecipeRepository } from './recipe-repository.ts';
 
-test('manages the catalogue without removing ingredients from existing recipes', async () => {
+test('manages the catalogue without removing ingredients from existing recipes', async t => {
   const db = new PGlite();
   try {
     await applyMigrations(db);
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
-    const query = async <Row>(statement: string, parameters?: (string | number | null)[]) =>
-      (await db.query<Row>(statement, parameters)).rows;
-    const catalogue = createCatalogAdminRepository(query);
-    const recipes = createRecipeRepository(query);
+    const client = testDatabase(t, db);
+    const catalogue = createCatalogAdminRepository(client);
+    const recipes = createRecipeRepository(client);
+
+    const duplicate = { id: 'autre', label: 'Autre', secondary: 'plats', symbol: null };
+    assert.equal(await catalogue.save('categories', duplicate, false), false);
+    await assert.rejects(catalogue.save('categories', duplicate, true), { code: '23505' });
+    assert.deepEqual(await catalogue.list('categories'), [
+      { id: 'plats', label: 'Plats', secondary: 'plats', symbol: null },
+    ]);
 
     await catalogue.save('units', { id: 'cuillere', label: 'Cuillère', secondary: 'Cuillères', symbol: null }, true);
     await catalogue.save('units', { id: 'cuillere', label: 'Cuillère à soupe', secondary: 'Cuillères à soupe', symbol: 'c. à s.' }, false);
     const { units } = await recipes.editorOptions();
+    assert.deepEqual((await catalogue.list('units')).find(unit => unit.id === 'cuillere'), {
+      id: 'cuillere', label: 'Cuillère à soupe', secondary: 'Cuillères à soupe', symbol: 'c. à s.',
+    });
     assert.ok(units.some(unit => unit.id === 'cuillere' && unit.symbol === 'c. à s.'));
     assert.equal(await catalogue.remove('units', 'cuillere'), true);
+    assert.equal(await catalogue.remove('units', 'cuillere'), false);
 
     await catalogue.save('ingredients', { id: 'poire', label: 'Poire', secondary: null, symbol: null }, true);
     await catalogue.save('ingredients', { id: 'poire', label: 'Poire', secondary: 'Poires', symbol: null }, false);
@@ -41,13 +52,12 @@ test('manages the catalogue without removing ingredients from existing recipes',
   }
 });
 
-test('recipe deletion checks the revision and removes dependent records', async () => {
+test('recipe deletion checks the revision and removes dependent records', async t => {
   const db = new PGlite();
   try {
     await applyMigrations(db);
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
-    const recipes = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) =>
-      (await db.query<Row>(statement, parameters)).rows);
+    const recipes = createRecipeRepository(testDatabase(t, db));
     const slug = 'carottes-roties-au-tahini';
     const recipe = await recipes.findBySlug(slug);
     assert.ok(recipe);

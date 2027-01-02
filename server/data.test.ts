@@ -1,23 +1,27 @@
+import { testDatabase } from '../rehearsal/test-database.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations } from '../db/apply-migrations.ts';
 import { createNeonRecipeRepository, createRecipeRepository } from './recipe-repository.ts';
-import { createRecipePhotoSigner } from './recipe-photos.ts';
+import { createRecipePhotoReader } from './recipe-photos.ts';
 
-test('reads the migrated recipe shape and ordering from PostgreSQL', async () => {
+test('reads the migrated recipe shape and ordering from PostgreSQL', async t => {
   const db = new PGlite();
   try {
     await applyMigrations(db);
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
-    const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
-      return (await db.query<Row>(statement, parameters)).rows;
-    });
+    const repository = createRecipeRepository(testDatabase(t, db));
 
-    const summaries = await repository.list();
+    await db.exec("INSERT INTO recipe_categories VALUES ('vide', 'Vide', 'vide')");
+    const { recipes: summaries, categories } = await repository.catalog();
     assert.deepEqual(summaries.map(({ id }) => id), ['demo-carottes', 'demo-bouillon']);
-    assert.deepEqual(await repository.listCategories(), [{ name: 'Plats', slug: 'plats' }]);
+    assert.deepEqual(categories, [{ name: 'Plats', slug: 'plats' }, { name: 'Vide', slug: 'vide' }]);
+    const version = summaries[0].photoVersion;
+    assert.ok(version && /^[a-f0-9]{32}$/.test(version));
+    assert.equal(summaries[1].photoVersion, null);
+    assert.ok(summaries.every(row => !('photoKey' in row)));
 
     const recipe = await repository.findBySlug('carottes-roties-au-tahini');
     assert.ok(recipe);
@@ -27,6 +31,13 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
     assert.equal(await repository.findPhotoKey(recipe.slug), recipe.photoKey);
     const basket = await repository.listShoppingRecipes([recipe.id, 'recette-supprimee']);
     assert.equal(basket.length, 1);
+    assert.equal(basket[0].photoVersion, version);
+    assert.equal(recipe.photoVersion, version);
+    assert.equal(await repository.findVersionedPhoto(recipe.id, version), recipe.photoKey);
+    await db.exec("UPDATE recipes SET revision = revision + 1 WHERE id = 'demo-carottes'");
+    assert.equal(await repository.findVersionedPhoto(recipe.id, version), recipe.photoKey);
+    await db.exec("UPDATE recipes SET photo_key = 'recipes/demo-carottes/other.webp' WHERE id = 'demo-carottes'");
+    assert.equal(await repository.findVersionedPhoto(recipe.id, version), null);
     assert.equal(basket[0].id, recipe.id);
     assert.deepEqual(basket[0].ingredients, recipe.ingredients);
     assert.deepEqual(recipe.groups.map(({ id }) => id), ['legumes', 'sauce']);
@@ -59,31 +70,21 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
   }
 });
 
-test('signs the expected private object path with a short expiration', async () => {
-  const signPhoto = createRecipePhotoSigner({
-    AWS_REGION: 'us-east-1',
-    AWS_ACCESS_KEY_ID: 'runtime-key',
-    AWS_SECRET_ACCESS_KEY: 'runtime-secret',
+test('rejects invalid object keys before accessing storage', async () => {
+  const read = createRecipePhotoReader({
     NEON_PHOTO_ENDPOINT: 'https://storage.example.test',
     NEON_PHOTO_REGION: 'eu-central-1',
     NEON_PHOTO_READ_KEY_ID: 'test-key-id',
     NEON_PHOTO_READ_SECRET: 'test-key-secret',
     NEON_PHOTO_BUCKET: 'demo-photos',
   });
-  const url = new URL(await signPhoto('recipes/demo-carottes/photo.webp'));
-  assert.match(url.searchParams.get('X-Amz-Credential') ?? '', /^test-key-id\/\d{8}\/eu-central-1\/s3\/aws4_request$/);
-  assert.equal(url.origin, 'https://storage.example.test');
-  assert.equal(url.pathname, '/demo-photos/recipes/demo-carottes/photo.webp');
-  assert.equal(url.searchParams.get('X-Amz-Expires'), '120');
-  assert.equal(url.searchParams.get('response-cache-control'), 'private, no-store');
-  assert.ok(url.searchParams.get('X-Amz-Signature'));
-  assert.throws(() => signPhoto('recipes/../photo.webp'), /Invalid recipe photo key/);
+  await assert.rejects(read('recipes/../photo.webp'), /Invalid recipe photo key/);
 });
 
 test('fails closed without explicit server configuration', () => {
   assert.throws(() => createNeonRecipeRepository(''), /DATABASE_URL/);
-  assert.throws(() => createRecipePhotoSigner({}), /not configured/);
-  assert.throws(() => createRecipePhotoSigner({
+  assert.throws(() => createRecipePhotoReader({}), /not configured/);
+  assert.throws(() => createRecipePhotoReader({
     MYRECIPES_LOCAL_PREVIEW: '1',
     NEON_PHOTO_ENDPOINT: 'http://127.0.0.1:1234',
     NEON_PHOTO_REGION: 'eu-central-1',

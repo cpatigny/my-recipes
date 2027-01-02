@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 export default defineConfig([
   globalIgnores(['.next/', '.next-playwright/', '.netlify/', 'next-env.d.ts', 'test-results/', 'styled-system/', 'generated/']),
   {
-    files: ['server/**/*.ts', 'migration/**/*.ts', 'db/**/*.ts', 'catalog/**/*.ts', 'editor/**/*.ts', 'rehearsal/**/*.mts', 'playwright.config.ts', 'prisma.config.ts'],
+    files: ['server/**/*.ts', 'netlify/edge-functions/**/*.ts', 'migration/**/*.ts', 'db/**/*.ts', 'catalog/**/*.ts', 'editor/**/*.ts', 'rehearsal/**/*.mts', 'playwright.config.ts', 'prisma.config.ts'],
     extends: [tseslint.configs.recommended],
   },
   {

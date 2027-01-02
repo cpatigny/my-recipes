@@ -1,11 +1,9 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import sharp from 'sharp';
 
 const recipePhotoKey = /^recipes\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\.(webp|avif|jpeg|jpg|png)$/;
-const downloadExpirationSeconds = 120;
 
 function photoStorage(
   env: Record<string, string | undefined>,
@@ -36,18 +34,20 @@ function photoStorage(
 }
 
 /** Call only after authorizing access to the recipe that owns the stored key. */
-export function createRecipePhotoSigner(env: Record<string, string | undefined> = process.env) {
+export function createRecipePhotoReader(env: Record<string, string | undefined> = process.env) {
   const { client, bucket } = photoStorage(env, env.NEON_PHOTO_READ_KEY_ID, env.NEON_PHOTO_READ_SECRET);
 
-  return (key: string) => {
+  return async (key: string) => {
     if (!recipePhotoKey.test(key)) throw new Error('Invalid recipe photo key');
-    return getSignedUrl(client, new GetObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      ResponseCacheControl: 'private, no-store',
-    }), {
-      expiresIn: downloadExpirationSeconds,
-    });
+    try {
+      const { Body } = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      if (!Body) throw new Error('Empty image');
+      const bytes = await Body.transformToByteArray();
+      const extension = key.split('.').at(-1);
+      return { bytes, contentType: 'image/' + (extension === 'jpg' ? 'jpeg' : extension) };
+    } finally {
+      client.destroy();
+    }
   };
 }
 

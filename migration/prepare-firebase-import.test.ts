@@ -1,3 +1,4 @@
+import { testDatabase } from '../rehearsal/test-database.ts';
 import assert from 'node:assert/strict';
 import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,7 +14,7 @@ async function loadDemoSnapshot() {
   return JSON.parse(await readFile(fixture, 'utf8'));
 }
 
-test('prepares and restores records with unchanged IDs, order, text and photos', async () => {
+test('prepares and restores records with unchanged IDs, order, text and photos', async t => {
   const photosDirectory = await mkdtemp(join(tmpdir(), 'myrecipes-photos-test-'));
   let bundleDirectory: string | undefined;
   try {
@@ -53,10 +54,8 @@ test('prepares and restores records with unchanged IDs, order, text and photos',
       const sql = await readFile(join(directory, 'import.sql'), 'utf8');
       assert.doesNotMatch(sql, /legacy-user/);
       await db.exec(sql);
-      const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
-        return (await db.query<Row>(statement, parameters)).rows;
-      });
-      assert.deepEqual((await repository.list()).map(recipe => recipe.id), [
+      const repository = createRecipeRepository(testDatabase(t, db));
+      assert.deepEqual((await repository.catalog()).recipes.map(recipe => recipe.id), [
         'demo-tomato-pasta', 'demo-tomato-salad',
       ]);
       const recipe = await repository.findBySlug('pates-a-la-tomate');
@@ -70,7 +69,7 @@ test('prepares and restores records with unchanged IDs, order, text and photos',
       assert.equal((await repository.findBySlug('salade-de-tomates'))?.photoKey, null);
       await assert.rejects(db.exec(sql), /requires empty recipe tables/);
       await db.exec('ROLLBACK');
-      assert.equal((await repository.list()).length, 2);
+      assert.equal((await repository.catalog()).recipes.length, 2);
     } finally {
       await db.close();
     }

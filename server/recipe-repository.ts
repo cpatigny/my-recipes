@@ -1,7 +1,8 @@
 import 'server-only';
 import type { EditorOptions, RecipeDraft } from '../editor/recipe-draft.ts';
 import type { ShoppingRecipe } from '../catalog/shopping.ts';
-import { createNeonQuery, type Query } from './database.ts';
+import { Prisma } from '../generated/prisma/client.ts';
+import { database, type Database } from './database.ts';
 
 export interface RecipeSummary {
   id: string;
@@ -13,6 +14,7 @@ export interface RecipeSummary {
   cookTimeMinutes: number | null;
   servings: string;
   servingsUnit: string;
+  photoVersion: string | null;
   photoKey: string | null;
   revision: number;
 }
@@ -38,14 +40,25 @@ export interface RecipeDetail extends RecipeSummary {
   steps: { id: string; content: string; position: number }[];
 }
 
-const summaryColumns = `
+export type CatalogEntry = Pick<RecipeSummary, 'id' | 'slug' | 'title' | 'categorySlug' | 'servings'> & {
+  photoVersion: string | null;
+};
+
+interface CatalogSnapshot {
+  recipes: CatalogEntry[];
+  categories: { slug: string; name: string }[];
+}
+
+const photoVersion = Prisma.sql`left(encode(sha256(convert_to(r.photo_key, 'UTF8')), 'hex'), 32)`;
+
+const summaryColumns = Prisma.sql`
   r.id, r.slug, r.title, r.category_id AS "categoryId",
   c.name AS "categoryName", c.slug AS "categorySlug",
   r.cook_time_minutes AS "cookTimeMinutes", r.servings,
-  r.servings_unit AS "servingsUnit", r.photo_key AS "photoKey", r.revision
+  r.servings_unit AS "servingsUnit", r.photo_key AS "photoKey", ${photoVersion} AS "photoVersion", r.revision
 `;
 
-const ingredientsColumn = `
+const ingredientsColumn = Prisma.sql`
   COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
       'id', i.id, 'position', i.position, 'quantity', i.quantity::text,
@@ -61,36 +74,26 @@ const ingredientsColumn = `
   ), '[]') AS ingredients
 `;
 
-export function createRecipeRepository(query: Query) {
+export function createRecipeRepository(db: Database) {
   return {
     async remove(id: string, revision: number) {
-      const [removed] = await query<{ id: string }>(
-        'DELETE FROM recipes WHERE id = $1 AND revision = $2 RETURNING id',
-        [id, revision],
-      );
-      return Boolean(removed);
+      const result = await db.recipe.deleteMany({ where: { id, revision } });
+      return result.count === 1;
     },
-    listCategories: () => query<{ slug: string; name: string }>(
-      'SELECT slug, name FROM recipe_categories ORDER BY name, slug',
-    ),
-    listShoppingRecipes: (ids: string[]) => query<ShoppingRecipe>(`
+    listShoppingRecipes: (ids: string[]) => db.$queryRaw<ShoppingRecipe[]>`
       SELECT r.id, r.slug, r.title, r.servings, r.servings_unit AS "servingsUnit",
-        CASE WHEN r.photo_key IS NOT NULL THEN r.revision END AS "photoRevision", ${ingredientsColumn}
+        ${photoVersion} AS "photoVersion", ${ingredientsColumn}
       FROM recipes r
-      WHERE r.id IN (SELECT jsonb_array_elements_text($1::jsonb))
-    `, [JSON.stringify(ids)]),
+      WHERE r.id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))
+    `,
     async editorState(id: string) {
-      const [recipe] = await query<{ revision: number; photo_key: string | null }>(
-        'SELECT revision, photo_key FROM recipes WHERE id = $1',
-        [id],
-      );
-      return recipe ?? null;
+      return db.recipe.findUnique({ where: { id }, select: { revision: true, photoKey: true } });
     },
     async editorOptions(): Promise<EditorOptions> {
       const [categories, ingredients, units] = await Promise.all([
-        query<EditorOptions['categories'][number]>('SELECT id, name FROM recipe_categories ORDER BY name, id'),
-        query<EditorOptions['ingredients'][number]>('SELECT id, name, plural FROM ingredient_details ORDER BY name, id'),
-        query<EditorOptions['units'][number]>('SELECT id, singular, plural, symbol FROM ingredient_units ORDER BY singular, id'),
+        db.recipeCategory.findMany({ select: { id: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] }),
+        db.ingredientDetail.findMany({ orderBy: [{ name: 'asc' }, { id: 'asc' }] }),
+        db.ingredientUnit.findMany({ orderBy: [{ singular: 'asc' }, { id: 'asc' }] }),
       ]);
       return { categories, ingredients, units };
     },
@@ -117,25 +120,39 @@ export function createRecipeRepository(query: Query) {
       }));
       const steps = draft.steps.map((step, position) => ({ ...step, position }));
 
-      await query('SELECT public.save_recipe($1, $2::integer, $3::jsonb, $4::jsonb, $5::jsonb, $6::jsonb)::text', [
-        id, revision, JSON.stringify(recipe), JSON.stringify(groups), JSON.stringify(ingredients), JSON.stringify(steps),
-      ]);
+      await db.$queryRaw`SELECT public.save_recipe(
+        ${id}, ${revision}::integer, ${JSON.stringify(recipe)}::jsonb, ${JSON.stringify(groups)}::jsonb,
+        ${JSON.stringify(ingredients)}::jsonb, ${JSON.stringify(steps)}::jsonb
+      )::text`;
     },
-    async findPhotoKey(slug: string): Promise<string | null> {
-      const [recipe] = await query<{ photo_key: string | null }>(
-        'SELECT photo_key FROM recipes WHERE slug = $1',
-        [slug],
-      );
+    async findVersionedPhoto(id: string, version: string): Promise<string | null> {
+      const [recipe] = await db.$queryRaw<{ photo_key: string }[]>`
+        SELECT r.photo_key FROM recipes r WHERE r.id = ${id} AND ${photoVersion} = ${version}
+      `;
       return recipe?.photo_key ?? null;
     },
-    list: () => query<RecipeSummary>(`
-      SELECT ${summaryColumns}
-      FROM recipes r
-      LEFT JOIN recipe_categories c ON c.id = r.category_id
-      ORDER BY r.created_at DESC, r.id
-    `),
+    async findPhotoKey(slug: string): Promise<string | null> {
+      const recipe = await db.recipe.findUnique({ where: { slug }, select: { photoKey: true } });
+      return recipe?.photoKey ?? null;
+    },
+    async catalog() {
+      const [snapshot] = await db.$queryRaw<CatalogSnapshot[]>`
+        SELECT COALESCE((
+          SELECT jsonb_agg(jsonb_build_object(
+            'id', r.id, 'slug', r.slug, 'title', r.title, 'servings', r.servings,
+            'categorySlug', c.slug, 'photoVersion', ${photoVersion}
+          ) ORDER BY r.created_at DESC, r.id)
+          FROM recipes r LEFT JOIN recipe_categories c ON c.id = r.category_id
+        ), '[]') AS recipes,
+        COALESCE((
+          SELECT jsonb_agg(jsonb_build_object('name', name, 'slug', slug) ORDER BY name, slug)
+          FROM recipe_categories
+        ), '[]') AS categories
+      `;
+      return snapshot;
+    },
     async findBySlug(slug: string): Promise<RecipeDetail | null> {
-      const [recipe] = await query<RecipeDetail>(`
+      const [recipe] = await db.$queryRaw<RecipeDetail[]>`
         SELECT ${summaryColumns}, (r.created_at AT TIME ZONE 'Europe/Paris')::date::text AS "createdOn",
           COALESCE((
             SELECT jsonb_agg(
@@ -154,13 +171,13 @@ export function createRecipeRepository(query: Query) {
           ), '[]') AS steps
         FROM recipes r
         LEFT JOIN recipe_categories c ON c.id = r.category_id
-        WHERE r.slug = $1
-      `, [slug]);
+        WHERE r.slug = ${slug}
+      `;
       return recipe ?? null;
     },
   };
 }
 
 export function createNeonRecipeRepository(databaseUrl = process.env.DATABASE_URL) {
-  return createRecipeRepository(createNeonQuery(databaseUrl));
+  return createRecipeRepository(database(databaseUrl));
 }

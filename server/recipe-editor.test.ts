@@ -1,3 +1,4 @@
+import { testDatabase } from '../rehearsal/test-database.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -19,14 +20,12 @@ const draft: RecipeDraft = {
   steps: [{ id: 'step1', content: 'Couper.' }, { id: 'step2', content: 'Mélanger **doucement**.' }],
 };
 
-test('create and edit preserve identity and order, reject stale writes and roll back invalid references', async () => {
+test('create and edit preserve identity and order, reject stale writes and roll back invalid references', async t => {
   const db = new PGlite();
   try {
     await applyMigrations(db);
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
-    const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
-      return (await db.query<Row>(statement, parameters)).rows;
-    });
+    const repository = createRecipeRepository(testDatabase(t, db));
     const { categories, ingredients, units } = await repository.editorOptions();
     assert.ok(categories.some(row => row.id === 'plats'));
     assert.ok(ingredients.some(row => row.id === 'tahini'));
@@ -44,7 +43,7 @@ test('create and edit preserve identity and order, reject stale writes and roll 
     const edited = { ...draft, title: 'Salade revisitée', steps: [...draft.steps].reverse() };
     const photoKey = 'recipes/salade-test/nouvelle-photo.webp';
     await repository.save(created.id, created.revision, edited, photoKey);
-    assert.deepEqual(await repository.editorState(created.id), { revision: 1, photo_key: photoKey });
+    assert.deepEqual(await repository.editorState(created.id), { revision: 1, photoKey: photoKey });
     const saved = await repository.findBySlug(draft.slug);
     assert.equal(saved?.id, created.id);
     assert.equal(saved?.title, edited.title);
@@ -74,4 +73,11 @@ test('photo normalization produces WebP and rejects a file larger than 1 Mo', as
   assert.equal((await sharp(await encodeRecipePhoto(file)).metadata()).format, 'webp');
   const oversized = new File([new Uint8Array(1024 * 1024 + 1)], 'large.webp');
   await assert.rejects(encodeRecipePhoto(oversized), /1 Mo/);
+});
+
+test('rejects invalid bytes and unsupported formats even with a JPEG filename and MIME type', async () => {
+  const gif = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'white' } }).gif().toBuffer();
+  for (const bytes of [new Uint8Array(gif), new Uint8Array([0, 1, 2])]) {
+    await assert.rejects(encodeRecipePhoto(new File([bytes], 'image.jpg', { type: 'image/jpeg' })));
+  }
 });

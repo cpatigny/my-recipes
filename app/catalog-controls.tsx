@@ -63,9 +63,9 @@ export function CatalogCategories({ categories, active }: { categories: CatalogC
           '&::-webkit-scrollbar': { display: 'none' },
         },
       })}>
-        <Link href="/" className={categoryStyle} aria-current={active === null ? 'page' : undefined}>Tout</Link>
+        <Link prefetch={false} href="/" className={categoryStyle} aria-current={active === null ? 'page' : undefined}>Tout</Link>
         {categories.map(category => (
-          <Link key={category.slug} href={categoryHref(category.slug)} className={categoryStyle}
+          <Link key={category.slug} prefetch={false} href={categoryHref(category.slug)} className={categoryStyle}
             aria-current={active === category.slug ? 'page' : undefined}>{category.name}</Link>
         ))}
       </nav>

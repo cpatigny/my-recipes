@@ -2,9 +2,10 @@
 
 import { redirect } from 'next/navigation';
 import { getCatalogAuth } from '../../server/catalog-auth';
+import { authRequest, reportFailure } from '../../server/diagnostics';
 
 export async function signIn(_previous: string | null, formData: FormData) {
-  const service = getCatalogAuth();
+  const service = getCatalogAuth(true);
   if (!service) return 'La connexion est indisponible.';
 
   const email = formData.get('email');
@@ -14,11 +15,12 @@ export async function signIn(_previous: string | null, formData: FormData) {
     return 'Renseigne une adresse e-mail et un mot de passe valides.';
   }
 
-  const { data, error } = await service.auth.signIn.email({ email: email.trim(), password });
-  if (error || !data) return 'Connexion impossible avec ces identifiants.';
+  const result = await authRequest('auth.login', () => service.auth.signIn.email({ email: email.trim(), password }));
+  if (!result?.data) return 'Connexion impossible avec ces identifiants.';
 
-  if (data.user.id !== service.adminId) {
-    await service.auth.signOut();
+  if (result.data.user.id !== service.adminId) {
+    reportFailure('auth.login', { code: 'NOT_ADMIN' });
+    await authRequest('auth.logout', () => service.auth.signOut());
     return 'Connexion impossible avec ces identifiants.';
   }
 
@@ -28,8 +30,8 @@ export async function signIn(_previous: string | null, formData: FormData) {
 export async function signOut() {
   const service = getCatalogAuth();
   if (service) {
-    const { error } = await service.auth.signOut();
-    if (error) return 'La déconnexion a échoué. Réessaie.';
+    const result = await authRequest('auth.logout', () => service.auth.signOut());
+    if (!result) return 'La déconnexion a échoué. Réessaie.';
   }
   redirect('/connexion');
 }
