@@ -15,9 +15,12 @@ test('reads the migrated recipe shape and ordering from PostgreSQL', async () =>
       return (await db.query<Row>(statement, parameters)).rows;
     });
 
-    const summaries = await repository.list();
+    await db.exec("INSERT INTO recipe_categories VALUES ('vide', 'Vide', 'vide')");
+    const { recipes: summaries, categories } = await repository.catalog();
     assert.deepEqual(summaries.map(({ id }) => id), ['demo-carottes', 'demo-bouillon']);
-    assert.deepEqual(await repository.listCategories(), [{ name: 'Plats', slug: 'plats' }]);
+    assert.deepEqual(categories, [{ name: 'Plats', slug: 'plats' }, { name: 'Vide', slug: 'vide' }]);
+    assert.deepEqual(summaries.map(row => row.photoRevision), [0, null]);
+    assert.ok(summaries.every(row => !('photoKey' in row)));
 
     const recipe = await repository.findBySlug('carottes-roties-au-tahini');
     assert.ok(recipe);

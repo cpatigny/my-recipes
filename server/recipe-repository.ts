@@ -38,6 +38,15 @@ export interface RecipeDetail extends RecipeSummary {
   steps: { id: string; content: string; position: number }[];
 }
 
+export type CatalogEntry = Pick<RecipeSummary, 'id' | 'slug' | 'title' | 'categorySlug' | 'servings'> & {
+  photoRevision: number | null;
+};
+
+interface CatalogSnapshot {
+  recipes: CatalogEntry[];
+  categories: { slug: string; name: string }[];
+}
+
 const summaryColumns = `
   r.id, r.slug, r.title, r.category_id AS "categoryId",
   c.name AS "categoryName", c.slug AS "categorySlug",
@@ -70,9 +79,6 @@ export function createRecipeRepository(query: Query) {
       );
       return Boolean(removed);
     },
-    listCategories: () => query<{ slug: string; name: string }>(
-      'SELECT slug, name FROM recipe_categories ORDER BY name, slug',
-    ),
     listShoppingRecipes: (ids: string[]) => query<ShoppingRecipe>(`
       SELECT r.id, r.slug, r.title, r.servings, r.servings_unit AS "servingsUnit",
         CASE WHEN r.photo_key IS NOT NULL THEN r.revision END AS "photoRevision", ${ingredientsColumn}
@@ -128,12 +134,22 @@ export function createRecipeRepository(query: Query) {
       );
       return recipe?.photo_key ?? null;
     },
-    list: () => query<RecipeSummary>(`
-      SELECT ${summaryColumns}
-      FROM recipes r
-      LEFT JOIN recipe_categories c ON c.id = r.category_id
-      ORDER BY r.created_at DESC, r.id
-    `),
+    async catalog() {
+      const [snapshot] = await query<CatalogSnapshot>(`
+        SELECT COALESCE((
+          SELECT jsonb_agg(jsonb_build_object(
+            'id', r.id, 'slug', r.slug, 'title', r.title, 'servings', r.servings,
+            'categorySlug', c.slug, 'photoRevision', CASE WHEN r.photo_key IS NOT NULL THEN r.revision END
+          ) ORDER BY r.created_at DESC, r.id)
+          FROM recipes r LEFT JOIN recipe_categories c ON c.id = r.category_id
+        ), '[]') AS recipes,
+        COALESCE((
+          SELECT jsonb_agg(jsonb_build_object('name', name, 'slug', slug) ORDER BY name, slug)
+          FROM recipe_categories
+        ), '[]') AS categories
+      `);
+      return snapshot;
+    },
     async findBySlug(slug: string): Promise<RecipeDetail | null> {
       const [recipe] = await query<RecipeDetail>(`
         SELECT ${summaryColumns}, (r.created_at AT TIME ZONE 'Europe/Paris')::date::text AS "createdOn",
