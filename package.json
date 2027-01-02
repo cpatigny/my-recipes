@@ -33,7 +33,7 @@
     "dotenv": "18.0.10",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-aria-components": "1.21.1",
+    "react-aria-components": "1.22.0",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
