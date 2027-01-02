@@ -142,8 +142,10 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
         return Math.abs(rect.top + rect.height / 2 - top) < 3 && getComputedStyle(card).opacity === '1';
       }), target)).toBe(true);
   }
+  await expect.poll(async () => (await carrotCard.boundingBox())!.y - end.y).toBeGreaterThanOrEqual(start.height);
   await page.mouse.up();
   await expect(group.getByRole('button', { name: 'Déplacer l’ingrédient : sel' })).toBeVisible();
+  await expect(group.locator('li').first()).toContainText('sel');
   await group.evaluate(el => el.scrollIntoView({ block: 'center' }));
   const handle = group.getByRole('button', { name: 'Déplacer le groupe : Pour la garniture' });
   const groupTop = (await group.boundingBox())!.y;
