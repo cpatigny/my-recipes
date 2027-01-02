@@ -12,6 +12,8 @@
     "import:firebase": "node migration/cli.ts",
     "backup": "node migration/backup-cli.ts export",
     "backup:verify": "node migration/backup-cli.ts verify",
+    "photos:audit": "node migration/photo-audit-cli.ts audit",
+    "photos:cleanup": "node migration/photo-audit-cli.ts cleanup",
     "backup:restore": "node migration/backup-cli.ts restore",
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
