@@ -1,3 +1,4 @@
+import { testDatabase } from '../rehearsal/test-database.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -19,14 +20,12 @@ const draft: RecipeDraft = {
   steps: [{ id: 'step1', content: 'Couper.' }, { id: 'step2', content: 'Mélanger **doucement**.' }],
 };
 
-test('create and edit preserve identity and order, reject stale writes and roll back invalid references', async () => {
+test('create and edit preserve identity and order, reject stale writes and roll back invalid references', async t => {
   const db = new PGlite();
   try {
     await applyMigrations(db);
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
-    const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
-      return (await db.query<Row>(statement, parameters)).rows;
-    });
+    const repository = createRecipeRepository(testDatabase(t, db));
     const { categories, ingredients, units } = await repository.editorOptions();
     assert.ok(categories.some(row => row.id === 'plats'));
     assert.ok(ingredients.some(row => row.id === 'tahini'));
@@ -44,7 +43,7 @@ test('create and edit preserve identity and order, reject stale writes and roll 
     const edited = { ...draft, title: 'Salade revisitée', steps: [...draft.steps].reverse() };
     const photoKey = 'recipes/salade-test/nouvelle-photo.webp';
     await repository.save(created.id, created.revision, edited, photoKey);
-    assert.deepEqual(await repository.editorState(created.id), { revision: 1, photo_key: photoKey });
+    assert.deepEqual(await repository.editorState(created.id), { revision: 1, photoKey: photoKey });
     const saved = await repository.findBySlug(draft.slug);
     assert.equal(saved?.id, created.id);
     assert.equal(saved?.title, edited.title);
