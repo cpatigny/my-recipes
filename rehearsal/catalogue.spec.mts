@@ -143,6 +143,9 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
       }), target)).toBe(true);
   }
   await expect.poll(async () => (await carrotCard.boundingBox())!.y - end.y).toBeGreaterThanOrEqual(start.height);
+  const insertion = group.locator('li').filter({ hasText: 'sel' });
+  await expect(insertion).toHaveCSS('opacity', '0.4');
+  expect((await insertion.boundingBox())!.y).toBeCloseTo(end.y, 0);
   await page.mouse.up();
   await expect(group.getByRole('button', { name: 'Déplacer l’ingrédient : sel' })).toBeVisible();
   await expect(group.locator('li').first()).toContainText('sel');
@@ -162,6 +165,7 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   const gap = carrotBox.y < saltBox.y ? carrotBox.y + carrotBox.height + 2 : carrotBox.y - 2;
   await page.mouse.move(x, gap);
   await expect.poll(async () => Math.abs((await carrotCard.boundingBox())!.y - saltBox.y)).toBeLessThan(3);
+  await expect(group.locator('li').filter({ hasText: 'sel' })).toHaveCSS('opacity', '0.4');
   await page.keyboard.press('Escape');
   await page.mouse.up();
   const grip = (await handle.boundingBox())!;
@@ -192,6 +196,13 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await step.press('Enter');
   await page.getByRole('button', { name: 'Supprimer l’étape : Étape à retirer.' }).click();
   const moveStep = page.getByRole('button', { name: 'Déplacer l’étape : Servir chaud.' });
+  const cut = page.getByRole('button', { name: /Déplacer l’étape : Couper/ });
+  const stepRows = page.locator('.editor-preparation li');
+  await moveStep.dragTo(cut);
+  await expect(moveStep).not.toHaveAttribute('aria-pressed', 'true');
+  await expect(stepRows.first()).toContainText('Servir chaud.');
+  await moveStep.dragTo(cut);
+  await expect(stepRows.first()).toContainText('Couper');
   await moveStep.focus();
   await page.keyboard.press('Space');
   await expect(moveStep).toHaveAttribute('aria-pressed', 'true');

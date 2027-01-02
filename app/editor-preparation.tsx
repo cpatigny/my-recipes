@@ -38,7 +38,7 @@ function StepCard({ step, drag, edit, remove }: {
       <button {...drag} type="button" disabled={!drag} aria-label={`Déplacer l’étape : ${step.content}`}
         className={css({
           fontSize: '1rem', color: 'black', textAlign: 'left', overflowWrap: 'anywhere',
-          p: '0.55rem 0 0.55rem 1.1rem', w: '100%', cursor: 'grab',
+          p: '0.55rem 0 0.55rem 1.1rem', w: '100%', cursor: 'grab', touchAction: 'none',
         })}>{step.content}</button>
       <div className={center({ gap: '0 0.4rem', px: '1.1rem' })}>
         <Button type="button" circle visual="grey" color="edit" onClick={edit} disabled={!edit}
@@ -155,10 +155,10 @@ export function EditorPreparation({ steps, setSteps }: { steps: Step[]; setSteps
                   edit={() => setEditing(step)} remove={() => setSteps(steps.filter(item => item.id !== step.id))} />)}
               </ul>
             </SortableContext>
-            <DragOverlay>
+            <DragOverlay style={{ pointerEvents: 'none' }}>
               {active && <div className={cx(stepRow, css({
                 transform: 'scale(1.05)', shadow: '0 19px 38px rgba(0,0,0,.20), 0 15px 12px rgba(0,0,0,.15)',
-              }))} aria-hidden="true"><StepCard step={active} /></div>}
+              }))} aria-hidden="true" inert><StepCard step={active} /></div>}
             </DragOverlay>
           </DndContext>
         ) : <p className={css({ fontSize: 'text', fontWeight: '300', color: 'text.disabled' })}>Aucune étape n’a été ajoutée</p>}
