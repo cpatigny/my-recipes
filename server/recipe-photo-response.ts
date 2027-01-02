@@ -9,12 +9,26 @@ interface PhotoSource {
   read: (key: string) => Promise<{ bytes: Uint8Array; contentType: string }>;
 }
 
+// Share only concurrent reads of an already authorized key in this process.
+export function coalescePhotoReads(read: PhotoSource['read']): PhotoSource['read'] {
+  const pending = new Map<string, ReturnType<PhotoSource['read']>>();
+  return key => {
+    const active = pending.get(key);
+    if (active) return active;
+    const request = read(key).finally(() => pending.delete(key));
+    pending.set(key, request);
+    return request;
+  };
+}
+
+const readPhoto = coalescePhotoReads(async key => createRecipePhotoReader()(key));
+
 export function servePhoto(findKey: PhotoSource['findKey'], { versioned = false } = {}) {
   return recipePhotoResponse({
     versioned,
     isEnabled: usesNeonCatalog(),
     findKey,
-    read: key => createRecipePhotoReader()(key),
+    read: readPhoto,
   });
 }
 
