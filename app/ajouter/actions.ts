@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { draftSchema, editRecipeSchema } from '../../editor/recipe-draft';
 import { requireAdmin } from '../../server/catalog-auth';
+import { reportFailure, timed } from '../../server/diagnostics';
 import { usesNeonCatalog } from '../../server/catalog-mode';
 import { encodeRecipePhoto, uploadRecipePhoto } from '../../server/recipe-photos';
 import { createNeonRecipeRepository } from '../../server/recipe-repository';
@@ -50,9 +51,16 @@ export async function saveRecipe(
     if (revision !== null && current?.revision !== revision) {
       return 'La recette a changé depuis l’ouverture du formulaire. Recharge-la avant de continuer.';
     }
-    const photoKey = bytes
-      ? await uploadRecipePhoto(id, bytes)
-      : draft.data.removePhoto ? null : current?.photo_key ?? null;
+    let photoKey = draft.data.removePhoto ? null : current?.photo_key ?? null;
+    if (bytes) {
+      const photo = bytes;
+      try {
+        photoKey = await timed('photo.write', () => uploadRecipePhoto(id, photo));
+      } catch (error) {
+        reportFailure('photo.write', error);
+        return 'Enregistrement indisponible. Réessaie dans un instant.';
+      }
+    }
 
     await repository.save(id, revision, draft.data, photoKey);
   } catch (error) {
@@ -60,7 +68,6 @@ export async function saveRecipe(
     if (code === '23505') return 'Le lien de la recette est déjà utilisé. Choisis un autre lien.';
     if (code === '23503') return 'Un ingrédient, une unité, un groupe ou une catégorie est invalide.';
     if (code === '40001') return 'La recette a changé. Recharge-la avant de continuer.';
-    console.error('Unable to save the recipe', { code });
     return 'Enregistrement indisponible. Réessaie dans un instant.';
   }
 

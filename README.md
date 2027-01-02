@@ -105,6 +105,21 @@ Le carnet reste public. Les consignes `noindex` et `nofollow` ne contrôlent pas
 
 La politique HTTP de `next.config.ts` interdit notamment l’intégration en iframe et limite les formulaires à la même origine. Elle autorise les aperçus locaux des photos et les polices Google. Elle bloque les gestionnaires d’événements HTML en ligne mais laisse les balises script de Next.js et du correctif d’hydratation fonctionner. Une [politique stricte avec nonce](https://nextjs.org/docs/app/guides/content-security-policy) demanderait de gérer un nonce par réponse et de revoir le rendu statique.
 
+### Diagnostic côté serveur
+
+Dans les journaux de la fonction Next.js, rechercher `operation` et `reason` à l’heure de l’incident. Les événements d’erreur ont un `eventId` aléatoire. Pour une réponse 503 de la route source d’une photo, chercher la valeur de l’en-tête `X-Event-Id`. Une variante CDN peut avoir d’autres en-têtes.
+
+| Événement | Vérification |
+| --- | --- |
+| `auth.config` avec `NOT_CONFIGURED` | Vérifier les trois variables Auth du contexte déployé. |
+| `auth.login` avec `INVALID_ORIGIN` | Comparer l’origine à la liste des domaines autorisés Neon, sans barre finale. |
+| `auth.login` avec `NOT_ADMIN` | Vérifier l’identifiant du compte sur la bonne branche Neon. |
+| `photo.read` ou `photo.write` avec `AccessDenied` | Contrôler les droits de la clé correspondante sur le bucket. |
+| `TOO_MANY_REQUESTS` | Un fournisseur a signalé une limite. Les blocages Netlify avant Next.js ne passent pas par ces journaux. |
+| `SLOW` | Réponse reçue en au moins 1 500 ms. Comparer les durées sur plusieurs requêtes. |
+
+Le module de diagnostic ne conserve que des motifs prédéfinis. Une erreur inconnue devient `UNAVAILABLE`. Ne pas ajouter de requête SQL, d’adresse e-mail, de cookie, de clé de fichier ou d’erreur brute aux journaux.
+
 ## Sauvegarder et restaurer le carnet Neon
 
 Avec Node 24, utilise un terminal privé depuis la racine du dépôt. Les commandes lisent les variables du processus uniquement. Garde les identifiants hors de Git et choisis un dossier parent existant, privé et extérieur au dépôt. La sauvegarde contient les recettes en clair. Elle exclut les comptes, les secrets, les paniers locaux et les objets non référencés.

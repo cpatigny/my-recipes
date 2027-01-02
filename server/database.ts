@@ -1,6 +1,7 @@
 import 'server-only';
 import { PrismaNeonHttp } from '@prisma/adapter-neon';
 import { Prisma, PrismaClient } from '../generated/prisma/client.ts';
+import { DatabaseFailure, timed } from './diagnostics.ts';
 
 export type Query = <Row>(statement: string, parameters?: (string | number | null)[]) => Promise<Row[]>;
 
@@ -19,13 +20,13 @@ export function createNeonQuery(databaseUrl = process.env.DATABASE_URL): Query {
   // The repositories use internal SQL statements with separately bound values.
   return async <Row>(statement: string, parameters: (string | number | null)[] = []) => {
     try {
-      return await database.$queryRawUnsafe<Row[]>(statement, ...parameters);
+      return await timed('database.query', () => database.$queryRawUnsafe<Row[]>(statement, ...parameters));
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError &&
           error.code === 'P2010' && typeof error.meta?.code === 'string') {
-        throw Object.assign(new Error('PostgreSQL query failed', { cause: error }), { code: error.meta.code });
+        throw new DatabaseFailure({ code: error.meta.code });
       }
-      throw error;
+      throw new DatabaseFailure(error);
     }
   };
 }
