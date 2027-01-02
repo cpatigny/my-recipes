@@ -127,8 +127,52 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(editIngredient).toBeHidden();
   const carrotCard = group.getByRole('button', { name: 'Déplacer l’ingrédient : 4 g carottes' });
   const saltCard = page.getByRole('button', { name: 'Déplacer l’ingrédient : sel' });
-  await saltCard.dragTo(carrotCard);
+  await saltCard.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  const start = (await saltCard.boundingBox())!;
+  const end = (await carrotCard.boundingBox())!;
+  const x = start.x + start.width / 2;
+  const y = start.y + start.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (const target of [end.y - 30, end.y + end.height / 2]) {
+    await page.mouse.move(x, target, { steps: 6 });
+    await expect.poll(() => page.locator('li').filter({ hasText: 'sel' }).evaluateAll((cards, top) =>
+      cards.some(card => {
+        const rect = card.getBoundingClientRect();
+        return Math.abs(rect.top + rect.height / 2 - top) < 3 && getComputedStyle(card).opacity === '1';
+      }), target)).toBe(true);
+  }
+  await page.mouse.up();
   await expect(group.getByRole('button', { name: 'Déplacer l’ingrédient : sel' })).toBeVisible();
+  await group.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  const handle = group.getByRole('button', { name: 'Déplacer le groupe : Pour la garniture' });
+  const groupTop = (await group.boundingBox())!.y;
+  const heading = page.getByText('Liste des groupes & ingrédients :');
+  const groupOffset = async () => (await group.boundingBox())!.y - (await heading.boundingBox())!.y;
+  const originalOffset = await groupOffset();
+  const carrotBox = (await carrotCard.boundingBox())!;
+  const saltBox = (await saltCard.boundingBox())!;
+  // With no ungrouped ingredients, starting a drag must not push the entire list down.
+  await saltCard.hover();
+  await page.mouse.down();
+  await expect(group.getByRole('button', { name: 'Déplacer l’ingrédient : sel' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await groupOffset()).toBeCloseTo(originalOffset, 0);
+  const gap = carrotBox.y < saltBox.y ? carrotBox.y + carrotBox.height + 2 : carrotBox.y - 2;
+  await page.mouse.move(x, gap);
+  await expect.poll(async () => Math.abs((await carrotCard.boundingBox())!.y - saltBox.y)).toBeLessThan(3);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  const grip = (await handle.boundingBox())!;
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - 90, { steps: 8 });
+  await expect.poll(() => page.locator('section[aria-label="Pour la garniture"]').evaluateAll((groups, top) =>
+    groups.some(el => Math.abs(el.getBoundingClientRect().top - top) < 3 && getComputedStyle(el).opacity === '1'
+      && el.querySelectorAll('li').length === 2), groupTop - 90)).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(group).toHaveCSS('opacity', '1');
+  await expect(group.locator('li')).toHaveCount(2);
   await next.click();
   const step = page.getByRole('textbox', { name: 'Étape', exact: true });
   await expect(step).toHaveCSS('height', '160px');
