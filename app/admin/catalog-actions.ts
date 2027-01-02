@@ -31,7 +31,6 @@ export async function saveCatalogEntry(kind: CatalogKind, id: string | null, _pr
   } catch (error) {
     const code = error instanceof Error && 'code' in error ? error.code : null;
     if (code === '23505') return { success: false, message: 'Ce lien de catégorie est déjà utilisé.' };
-    console.error('Unable to save the catalogue entry', { code });
     return { success: false, message: 'Enregistrement indisponible.' };
   }
 
@@ -51,7 +50,6 @@ export async function removeCatalogEntry(kind: CatalogKind, id: string) {
     if (code === '23503') {
       return { success: false, message: 'Cet élément est utilisé dans une recette. Modifie la recette avant de le supprimer.' };
     }
-    console.error('Unable to remove the catalogue entry', { code });
     return { success: false, message: 'Suppression indisponible.' };
   }
 
