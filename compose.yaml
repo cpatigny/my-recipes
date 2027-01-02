@@ -1,0 +1,53 @@
+name: my-recipes-local
+
+x-postgres: &postgres
+  image: postgres:17-alpine
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+x-storage: &storage
+  image: rustfs/rustfs:1.0.7
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: recipes_dev
+      POSTGRES_PASSWORD: recipes-dev-local
+      POSTGRES_DB: my_recipes_dev
+    ports: ["127.0.0.1:15432:5432"]
+    volumes: ["postgres-dev:/var/lib/postgresql/data"]
+  storage:
+    <<: *storage
+    environment:
+      RUSTFS_ACCESS_KEY: recipes-dev
+      RUSTFS_SECRET_KEY: recipes-dev-local
+    ports: ["127.0.0.1:19000:9000"]
+    volumes: ["photos-dev:/data"]
+  test-db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: recipes_test
+      POSTGRES_PASSWORD: recipes-test-local
+      POSTGRES_DB: my_recipes_test
+    ports: ["127.0.0.1:15433:5432"]
+    tmpfs: ["/var/lib/postgresql/data"]
+  test-storage:
+    <<: *storage
+    environment:
+      RUSTFS_ACCESS_KEY: recipes-test
+      RUSTFS_SECRET_KEY: recipes-test-local
+    ports: ["127.0.0.1:19002:9000"]
+    tmpfs: ["/data:uid=10001,gid=10001"]
+
+volumes:
+  postgres-dev:
+  photos-dev:

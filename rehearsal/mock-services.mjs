@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations } from '../db/apply-migrations.ts';
 import { accounts, previewPassword } from './accounts.mjs';
+import { localConnection } from './local.mjs';
 
 if (process.env.MYRECIPES_LOCAL_PREVIEW !== '1' || process.env.DATABASE_URL !== 'postgresql://fixture:fixture@sql.example.test/demo') {
   throw new Error('The rehearsal requires the isolated preview environment');
@@ -16,15 +17,14 @@ let database;
 
 function db() {
   database ??= (async () => {
+    if (process.env.MYRECIPES_DOCKER === '1') {
+      return localConnection(process.env.MYRECIPES_PLAYWRIGHT === '1' ? 'test' : 'dev');
+    }
     const connection = new PGlite();
     await applyMigrations(connection);
     await connection.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
     if (process.env.MYRECIPES_PLAYWRIGHT === '1') {
-      await connection.exec(`
-        INSERT INTO recipes (id, slug, title, servings, servings_unit, created_at)
-        SELECT 'scroll-' || n, 'scroll-' || n, 'Essai défilement ' || n, '2', 'parts', '2020-01-01'
-        FROM generate_series(1, 41) AS n
-      `);
+      await connection.exec(await readFile(new URL('./scroll.sql', import.meta.url), 'utf8'));
     }
     return connection;
   })();

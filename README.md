@@ -9,6 +9,13 @@ MyRecipes est un carnet familial de recettes. On peut rechercher un plat, ajuste
 
 ## Essayer en local
 
+Pour conserver tes modifications, utilise Node 24 et Docker Compose. Après `npm ci`, lance
+`npm run local` puis ouvre [la connexion locale](http://127.0.0.1:15373/connexion).
+Le compte fictif est indiqué ci-dessous. Le [guide de développement](docs/development.md)
+détaille les services PostgreSQL et RustFS et leur isolation.
+
+### Essai temporaire sans Docker
+
 Avec Node 24 et npm, depuis la racine du dépôt, lance le serveur d’essai dans un terminal sans identifiants de production.
 
 ```sh
@@ -30,7 +37,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Les tests Node couvrent les règles métier et les opérations sur les données. Playwright utilise un second environnement isolé sur le port 15372. La [CI](.github/workflows/ci.yml) vérifie aussi les migrations sur PostgreSQL 17.
+Les tests Node couvrent les règles métier et les opérations sur les données. Playwright utilise un second environnement isolé sur le port 15372. La [CI](.github/workflows/ci.yml) vérifie les migrations sur PostgreSQL 17 et lance ces parcours avec Docker via `npm run test:integration`.
 
 ## Guides
 
