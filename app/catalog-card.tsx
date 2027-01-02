@@ -15,8 +15,16 @@ export type RecipeCard = CatalogEntry | {
   photo: RecipePhoto | null;
 };
 
-export function CatalogCard({ recipe, compact, inList, category, toggle }: {
-  recipe: RecipeCard; compact: boolean; inList: boolean; category: string | null; toggle: () => void;
+// Allow for a 4:3 photo cropped to the card height and the 1.1x hover zoom.
+// With few results the auto-fit grid expands each remaining column.
+function cardSizes(compact: boolean, count: number) {
+  if (count === 1) return '(max-width: 800px) 100vw, 880px';
+  if (compact && count === 2) return '(max-width: 800px) 50vw, 440px';
+  return compact ? '(max-width: 449px) 50vw, 280px' : '(max-width: 449px) 100vw, 520px';
+}
+
+export function CatalogCard({ recipe, compact, count, inList, category, toggle }: {
+  recipe: RecipeCard; compact: boolean; count: number; inList: boolean; category: string | null; toggle: () => void;
 }) {
   const search = category ? `?categorie=${encodeURIComponent(category)}` : '';
   const photo = recipe.id === null ? recipe.photo
@@ -49,9 +57,7 @@ export function CatalogCard({ recipe, compact, inList, category, toggle }: {
             '.group:hover &': { transform: 'scale(1.1)' },
           },
         }))}>
-          <RecipePicture src={photo?.src} alt="" fill sizes={compact
-            ? 'auto, (max-width: 420px) 50vw, 220px'
-            : 'auto, (max-width: 640px) 100vw, (max-width: 960px) 50vw, 380px'}
+          <RecipePicture src={photo?.src} alt="" fill quality={85} sizes={cardSizes(compact, count)}
             placeholderClass={css({ pos: 'absolute', inset: '0' })}
             className={css({ objectFit: 'cover' })} />
         </div>

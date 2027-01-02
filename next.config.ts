@@ -11,8 +11,9 @@ const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '2mb' } },
   images: {
+    qualities: [75, 85],
     localPatterns: [{ pathname: '/images/**', search: '' }, { pathname: '/photos/*/*', search: '' }],
-    deviceSizes: [384, 480, 640, 750, 960, 1200, 1600],
+    deviceSizes: [384, 480, 520, 640, 750, 960, 1200, 1600],
     imageSizes: [80, 160, 240, 320],
   },
   async headers() {

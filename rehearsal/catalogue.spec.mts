@@ -306,6 +306,9 @@ test('les recettes et les courses sont publiques et l’édition reste réservé
   await expect(all).toHaveCSS('background-color', 'rgb(250, 139, 62)');
   await card.hover();
   const cardArt = card.locator('.catalog-card-art');
+  const rendition = new URL(await cardArt.locator('img').evaluate(node => (node as HTMLImageElement).currentSrc));
+  expect(rendition.searchParams.get('q')).toBe('85');
+  expect(Number(rendition.searchParams.get('w'))).toBeGreaterThanOrEqual(350 * 4 / 3 * 1.1);
   await expect(cardArt).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(cardArt).toHaveCSS('transform', 'none');
