@@ -326,7 +326,11 @@ test('les recettes et les courses sont publiques et l’édition reste réservé
   await expect(page).toHaveURL('/recette/carottes-roties-au-tahini');
   await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Supprimer la recette' })).toHaveCount(0);
-  expect((await page.request.get('/recette/carottes-roties-au-tahini/photo')).status()).toBe(200);
+  const legacy = await page.request.get('/recette/carottes-roties-au-tahini/photo');
+  expect(legacy.status()).toBe(200);
+  expect(new URL(legacy.url()).pathname).toBe('/photos/by-slug/carottes-roties-au-tahini/original');
+  expect(legacy.headers()['cache-control']).toContain('no-store');
+  expect((await page.request.get(legacy.url() + '?extra=1')).status()).toBe(404);
   await page.goto('/courses');
   await expect(page.getByRole('link', { name: 'Carottes rôties au tahini' })).toBeVisible();
   await page.getByRole('tab', { name: 'Ingrédients', exact: true }).click();

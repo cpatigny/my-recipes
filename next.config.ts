@@ -16,6 +16,10 @@ const config: NextConfig = {
   async headers() {
     return [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }];
   },
+  async redirects() {
+    // Older clients must also go through the public photo rate limit.
+    return [{ source: '/recette/:slug/photo', destination: '/photos/by-slug/:slug/original', permanent: false }];
+  },
   async rewrites() {
     return [
       // Older Vite tabs can still request these two illustrations after the switch.

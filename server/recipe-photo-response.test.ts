@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { recipePhotoResponse } from './recipe-photo-response.ts';
+import { coalescePhotoReads, recipePhotoResponse } from './recipe-photo-response.ts';
+
+test('shares concurrent storage reads by key and releases both successes and failures', async () => {
+  const calls: string[] = [];
+  const read = coalescePhotoReads(async key => {
+    calls.push(key);
+    if (calls.length === 1) throw new Error('timeout');
+    return { bytes: Uint8Array.of(1), contentType: 'image/webp' };
+  });
+  const first = read('a');
+  assert.equal(first, read('a'));
+  const other = read('b');
+  assert.equal(other, read('b'));
+  await assert.rejects(first, /timeout/);
+  await other;
+  await Promise.all([read('a'), read('b')]);
+  assert.deepEqual(calls, ['a', 'b', 'a', 'b']);
+});
 
 const unavailable = async () => assert.fail('Unexpected storage request');
 const findKey = async () => 'recipes/recipe-id/photo.webp';

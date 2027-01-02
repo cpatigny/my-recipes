@@ -72,6 +72,15 @@ La liste de courses conserve la clé `shopping-list` et les identifiants de rece
 
 L’administration permet de créer, modifier et supprimer les entrées du catalogue. Retirer une catégorie laisse ses recettes sans catégorie. Avant de retirer un ingrédient ou une unité déjà utilisés, modifie les recettes concernées. La suppression d’une recette retire sa fiche et l’accès à sa photo depuis le carnet. L’objet privé reste dans le bucket.
 
+### Limiter les requêtes sur Netlify
+
+Les deux fonctions dans `netlify/edge-functions` déclarent des [règles Netlify](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/) par IP et domaine sur 60 secondes. Elles laissent Next.js traiter les requêtes admises.
+
+- `/photos/*` autorise 300 requêtes pour permettre le défilement du catalogue. L’ancienne URL par recette redirige sous ce chemin. Sur une même instance, les lectures simultanées d’une même clé partagent le téléchargement après vérification de chaque référence.
+- `/connexion` autorise 20 requêtes, affichages et envois confondus. Cette limite vise ce chemin uniquement. Elle ne couvre pas les appels directs au service d’authentification.
+
+Vérifier la présence des deux règles dans **Post-processing** du journal de déploiement. Un build réussi ne garantit pas leur activation. En cas de dépassement, Netlify peut répondre HTTP 429 après un délai de quelques secondes. Les appareils derrière une même IP partagent le budget. Les variantes servies par le CDN d’images en dehors de ces chemins ne sont pas directement limitées. Ces règles ne plafonnent ni la consommation globale ni la facture.
+
 ## Connexion du compte administrateur
 
 Sur la branche Neon cible, active Managed Better Auth et la connexion par e-mail et mot de passe. Désactive l’inscription publique dans les paramètres Neon et crée le compte directement via le point d’accès de gestion `POST /projects/{project_id}/branches/{branch_id}/auth/users`. Récupère l’identifiant du compte créé. [Configuration et gestion des comptes Neon](https://neon.com/docs/auth/guides/manage-auth-api)
