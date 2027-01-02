@@ -99,6 +99,12 @@ Seul le compte dont l’identifiant correspond à `NEON_ADMIN_USER_ID` peut util
 
 Teste la connexion par `/connexion`, l’accès direct à `/admin` et la déconnexion depuis `/compte`. Les pages et actions serveur d’administration vérifient la session à chaque accès. [SDK serveur Neon pour Next.js](https://neon.com/docs/auth/reference/nextjs-server)
 
+### Protections côté serveur et navigateur
+
+Le carnet reste public. Les consignes `noindex` et `nofollow` ne contrôlent pas l’accès. Les écritures exigent une session dont les identifiants de session et d’utilisateur correspondent au compte configuré. Le SDK peut conserver les données de session 30 secondes. Pour la connexion à PostgreSQL, privilégie un rôle applicatif limité aux opérations nécessaires sur les tables et fonctions du carnet. Réserve le rôle propriétaire aux migrations.
+
+La politique HTTP de `next.config.ts` interdit notamment l’intégration en iframe et limite les formulaires à la même origine. Elle autorise les aperçus locaux des photos et les polices Google. Elle bloque les gestionnaires d’événements HTML en ligne mais laisse les balises script de Next.js et du correctif d’hydratation fonctionner. Une [politique stricte avec nonce](https://nextjs.org/docs/app/guides/content-security-policy) demanderait de gérer un nonce par réponse et de revoir le rendu statique.
+
 ## Sauvegarder et restaurer le carnet Neon
 
 Avec Node 24, utilise un terminal privé depuis la racine du dépôt. Les commandes lisent les variables du processus uniquement. Garde les identifiants hors de Git et choisis un dossier parent existant, privé et extérieur au dépôt. La sauvegarde contient les recettes en clair. Elle exclut les comptes, les secrets, les paniers locaux et les objets non référencés.

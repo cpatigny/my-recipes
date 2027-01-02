@@ -199,6 +199,22 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   expect((await page.request.get(nextPhoto)).status()).toBe(404);
 });
 
+test('une session expirée interdit l’enregistrement depuis un formulaire déjà ouvert', async ({ page }) => {
+  const name = `Session expirée ${randomUUID().slice(0, 8)}`;
+  await submitLogin(page, accounts[0].email);
+  await expect(page).toHaveURL('/admin');
+  await page.goto('/categories');
+  const form = page.getByRole('region', { name: 'Ajouter une catégorie' });
+  await form.getByLabel('Nom', { exact: true }).fill(name);
+  await page.context().clearCookies();
+  await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page).toHaveURL('/connexion');
+  await submitLogin(page, accounts[0].email);
+  await expect(page).toHaveURL('/admin');
+  await page.goto('/categories');
+  await expect(page.getByRole('listitem').filter({ hasText: name })).toHaveCount(0);
+});
+
 test('un admin gère les catégories depuis le menu mobile', async ({ page }) => {
   const name = `Catégorie essai ${randomUUID().slice(0, 8)}`;
   const updatedName = `${name} modifiée`;

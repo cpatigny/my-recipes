@@ -6,11 +6,11 @@ interface SessionUser {
 }
 
 interface AuthSession {
-  session: { userId: string };
-  user: SessionUser;
+  session?: { userId: string } | null;
+  user?: SessionUser | null;
 }
 
 export function selectCatalogAdmin(session: AuthSession | null, adminId: string) {
-  if (!adminId || session?.session.userId !== adminId || session.user.id !== adminId) return null;
+  if (!adminId.trim() || session?.session?.userId !== adminId || session.user?.id !== adminId) return null;
   return session.user;
 }
