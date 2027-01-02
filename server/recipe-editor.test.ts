@@ -75,3 +75,10 @@ test('photo normalization produces WebP and rejects a file larger than 1 Mo', as
   const oversized = new File([new Uint8Array(1024 * 1024 + 1)], 'large.webp');
   await assert.rejects(encodeRecipePhoto(oversized), /1 Mo/);
 });
+
+test('rejects invalid bytes and unsupported formats even with a JPEG filename and MIME type', async () => {
+  const gif = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'white' } }).gif().toBuffer();
+  for (const bytes of [new Uint8Array(gif), new Uint8Array([0, 1, 2])]) {
+    await assert.rejects(encodeRecipePhoto(new File([bytes], 'image.jpg', { type: 'image/jpeg' })));
+  }
+});
