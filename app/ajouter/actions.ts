@@ -51,7 +51,7 @@ export async function saveRecipe(
     if (revision !== null && current?.revision !== revision) {
       return 'La recette a changé depuis l’ouverture du formulaire. Recharge-la avant de continuer.';
     }
-    let photoKey = draft.data.removePhoto ? null : current?.photo_key ?? null;
+    let photoKey = draft.data.removePhoto ? null : current?.photoKey ?? null;
     if (bytes) {
       const photo = bytes;
       try {

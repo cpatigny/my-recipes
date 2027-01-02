@@ -1,3 +1,4 @@
+import { sqlResponse } from './sql-response.mjs';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
@@ -73,21 +74,7 @@ globalThis.fetch = async (input, options) => {
   if (url.hostname === 'auth.example.test') return authResponse(request, url.pathname);
 
   if (url.hostname.endsWith('.example.test') && url.pathname === '/sql') {
-    const { query, params } = await request.json();
-    try {
-      const { fields, rows } = await (await db()).query(query, params, { rowMode: 'array' });
-      return Response.json({
-        command: 'SELECT',
-        fields,
-        rowCount: rows.length,
-        rows: rows.map(row => row.map(value => {
-          if (value == null) return null;
-          return typeof value === 'object' ? JSON.stringify(value) : String(value);
-        })),
-      });
-    } catch (error) {
-      return Response.json({ message: error.message, code: error.code }, { status: 400 });
-    }
+    return sqlResponse(request, await db());
   }
 
   if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return originalFetch(input, options);

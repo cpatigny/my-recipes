@@ -35,7 +35,9 @@ Panda CSS génère `styled-system` à l’installation. Le thème est défini da
 
 ## Données et photos
 
-`npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests chargent `db/demo.sql` et vérifient la lecture des recettes, l’ordre des ingrédients et étapes, ainsi que les autorisations et le versionnement des photos.
+`npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests des dépôts utilisent Prisma 7 et son adaptateur Neon HTTP. Le transport est simulé en local et accepte uniquement l’URL fictive du jeu de test. Les parcours Playwright utilisent le même format de réponse SQL.
+
+Les opérations courantes utilisent les modèles Prisma. Les agrégations du catalogue, le calcul de version des photos, l’appel à `save_recipe` et le détachement des recettes lors du retrait d’une catégorie utilisent du SQL paramétré via `Prisma.sql` et `$queryRaw`. Chaque écriture composée reste atomique en une instruction PostgreSQL.
 
 Pour préparer l’intégration, utilise la branche Neon `test` et un bucket privé sur cette branche. Depuis la racine du dépôt, renseigne `DIRECT_URL` dans `.env.local` avec l’URI directe de la branche `test`, sans pooler. Applique les migrations avec Prisma ORM 7.
 

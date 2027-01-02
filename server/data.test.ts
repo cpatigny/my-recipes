@@ -1,3 +1,4 @@
+import { testDatabase } from '../rehearsal/test-database.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -6,14 +7,12 @@ import { applyMigrations } from '../db/apply-migrations.ts';
 import { createNeonRecipeRepository, createRecipeRepository } from './recipe-repository.ts';
 import { createRecipePhotoReader } from './recipe-photos.ts';
 
-test('reads the migrated recipe shape and ordering from PostgreSQL', async () => {
+test('reads the migrated recipe shape and ordering from PostgreSQL', async t => {
   const db = new PGlite();
   try {
     await applyMigrations(db);
     await db.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
-    const repository = createRecipeRepository(async <Row>(statement: string, parameters?: (string | number | null)[]) => {
-      return (await db.query<Row>(statement, parameters)).rows;
-    });
+    const repository = createRecipeRepository(testDatabase(t, db));
 
     await db.exec("INSERT INTO recipe_categories VALUES ('vide', 'Vide', 'vide')");
     const { recipes: summaries, categories } = await repository.catalog();
