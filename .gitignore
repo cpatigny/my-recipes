@@ -25,16 +25,12 @@ dist-ssr
 
 # testing
 /coverage
-/.vitest
 /playwright-report
-/test-results
 
 # firebase configuration files
 database-debug.log
 firebase-debug.log
 ui-debug.log
-/.env
-/.env.*
 /.firebase/
 /firebase.json
 /database.rules.json
@@ -43,3 +39,15 @@ ui-debug.log
 # Panda
 styled-system
 styled-system-static
+
+.next/
+.next-playwright/
+.netlify/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+test-results/
+generated/
+.env
+.env.*
+!.env.example

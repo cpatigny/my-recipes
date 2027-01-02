@@ -1,0 +1,116 @@
+body:has(.admin-screen, .catalog-screen, .original-recipe, .sign-in-screen) > .site-header { display: none; }
+
+.content:has(> .admin-screen) {
+  max-width: 56rem;
+  padding: 5.3125rem 1rem 2rem;
+}
+
+.content:has(> .editor-screen) { padding: 0; }
+.editor-stage-title { line-height: 1.5; }
+
+.content:has(> .sign-in-screen) { padding: 0; }
+.admin-screen {
+  --admin-orange: #f9802c;
+}
+
+.admin-screen h1:not(.editor-heading *) {
+  font-size: clamp(1.9rem, 1.4453rem + 2.2737vw, 2.44rem);
+}
+
+.admin-block,
+.admin-screen .recipe-editor fieldset {
+  min-inline-size: 0;
+  padding: 1rem 1.1rem;
+  background: white;
+  border: 0;
+  border-radius: 1.2rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+
+.admin-block + .admin-block { margin-top: 1.5rem; }
+.admin-block h2 { font-size: 1.6rem; font-weight: 600; margin-bottom: 1rem; }
+.admin-block > p:first-child { margin-top: 0; }
+.admin-screen .recipe-editor { max-width: none; }
+
+.admin-screen :is(.recipe-editor, .catalog-search) :is(input:not([type="checkbox"]), select, textarea):not(.panda-ui *) {
+  min-width: 0;
+  padding: .65rem .85rem;
+  background: white;
+  border: 1px solid #d5d8dd;
+  border-radius: .65rem;
+}
+.admin-screen .recipe-link {
+  border-radius: 999px;
+  background: var(--admin-orange);
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.admin-block > .recipe-editor > .recipe-link { width: 100%; }
+.admin-screen .recipe-editor button:not(.recipe-link, .panda-ui *),
+.admin-screen .remove-form button {
+  padding: .5rem .85rem;
+  border: 1px solid var(--admin-orange);
+  border-radius: 999px;
+  background: transparent;
+  color: #9b4204;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color var(--interaction-duration);
+}
+
+.admin-screen .recipe-editor button:disabled:not(.recipe-link, .panda-ui *) {
+  opacity: .6;
+  cursor: default;
+}
+.recipe-editor > h2:focus { outline: none; }
+
+.admin-catalog-list { list-style: none; padding: 0; margin-bottom: 0; }
+.admin-catalog-list li {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 1px solid #e0e0e0;
+}
+.admin-catalog-list li:last-child { border-bottom: 0; }
+.admin-catalog-list summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .65rem .3rem .65rem 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.admin-catalog-list summary .material-icons-round {
+  color: #0284c7;
+  border-radius: 50%;
+  transition: background-color var(--interaction-duration), box-shadow var(--interaction-duration);
+}
+.admin-catalog-list .admin-remove {
+  display: grid;
+  place-items: center;
+  margin: .25rem 0;
+  padding: .4rem;
+  color: #dc2626;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--interaction-duration);
+}
+.admin-catalog-list .remove-form { grid-column: 1 / -1; }
+.admin-catalog-list .recipe-editor { margin-bottom: 1rem; }
+
+@media (hover: hover) {
+  .admin-screen .recipe-link:where(:enabled, :any-link):hover {
+    background-color: var(--orange-550);
+  }
+  .admin-screen .recipe-editor button:enabled:not(.recipe-link, .panda-ui *):hover,
+  .admin-screen .remove-form button:enabled:hover { background-color: var(--light-primary); }
+  .admin-catalog-list summary:hover .material-icons-round {
+    background-color: #e0f2fe;
+    box-shadow: 0 0 0 .25rem #e0f2fe;
+  }
+  .admin-catalog-list .admin-remove:hover { background-color: #fee2e2; }
+}
