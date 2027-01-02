@@ -88,7 +88,7 @@ export function ShoppingList() {
             })}>
               {recipe && recipe.photoVersion != null
                 ? <Image className={cx(thumbnail, css({ objectFit: 'cover' }))}
-                    src={catalogPhoto(recipe.id, recipe.photoVersion).src} width={80} height={80} alt={title} unoptimized />
+                    src={catalogPhoto(recipe.id, recipe.photoVersion).src} width={80} height={80} alt={title} />
                 : <div aria-hidden="true" className={cx(thumbnail, flex({ justify: 'center', align: 'center', bg: 'bg' }))}>
                     <span className={cx('material-icons-round', css({ color: '#dfdfdf', fontSize: '2rem!' }))}>image</span>
                   </div>}

@@ -49,8 +49,10 @@ export function CatalogCard({ recipe, compact, inList, category, toggle }: {
             '.group:hover &': { transform: 'scale(1.1)' },
           },
         }))}>
-          {photo && <Image src={photo.src} alt="" fill sizes="(max-width: 450px) 100vw, 33vw"
-            className={css({ objectFit: 'cover' })} unoptimized={photo.private} />}
+          {photo && <Image src={photo.src} alt="" fill sizes={compact
+            ? 'auto, (max-width: 420px) 50vw, 220px'
+            : 'auto, (max-width: 640px) 100vw, (max-width: 960px) 50vw, 380px'}
+            className={css({ objectFit: 'cover' })} />}
         </div>
         {!photo && (
           <span aria-hidden="true" className={cx('material-icons-round', css({

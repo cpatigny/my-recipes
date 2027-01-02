@@ -4,6 +4,22 @@ import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { accounts, previewPassword } from './accounts.mjs';
 
+async function checkPhoto(page: Page, width: number) {
+  const image = page.locator('article img');
+  await expect(image).toHaveAttribute('srcset', /_next\/image\?.+\d+w/);
+  await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const url = new URL(await image.evaluate(node => (node as HTMLImageElement).currentSrc));
+  expect(url.pathname).toBe('/_next/image');
+  const source = url.searchParams.get('url')!;
+  expect(source).toMatch(/^\/photos\/[\w-]+\/[a-f0-9]{32}$/);
+  const download = await page.request.get(source, { maxRedirects: 0 });
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-type']).toBe('image/webp');
+  expect(download.headers()['cache-control']).toContain('immutable');
+  expect((await sharp(await download.body()).metadata()).width).toBe(width);
+  return source;
+}
+
 async function submitLogin(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -154,12 +170,7 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await expect(page.getByRole('img', { name: 'Aperçu de la photo' })).toHaveJSProperty('naturalWidth', 92);
   await page.getByRole('button', { name: 'Créer la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
-  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 92);
-  const firstPhoto = await page.locator('article img').getAttribute('src');
-  expect(firstPhoto).toMatch(/^\/photos\/[\w-]+\/[a-f0-9]{32}$/);
-  const download = await page.request.get(firstPhoto!, { maxRedirects: 0 });
-  expect(download.status()).toBe(200);
-  expect(download.headers()['content-type']).toBe('image/webp');
+  const firstPhoto = await checkPhoto(page, 92);
   const preparation = page.getByRole('region', { name: 'Préparation' });
   await expect(preparation.locator('strong')).toHaveText('carottes');
   await expect(preparation.locator('.recipe-instructions').first()).toContainText('Servir chaud.');
@@ -176,17 +187,16 @@ test('un admin ajoute une recette avec photo, remplace sa photo puis supprime la
   await next.click();
   await page.getByRole('button', { name: 'Modifier la recette' }).click();
   await expect(page).toHaveURL(`/recette/${slug}`);
-  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 142);
-  const nextPhoto = await page.locator('article img').getAttribute('src');
+  const nextPhoto = await checkPhoto(page, 142);
   expect(nextPhoto).not.toBe(firstPhoto);
-  expect((await page.request.get(firstPhoto!)).status()).toBe(404);
+  expect((await page.request.get(firstPhoto)).status()).toBe(404);
 
   await page.getByRole('button', { name: 'Supprimer la recette' }).click();
   await page.getByRole('button', { name: 'Confirmer la suppression' }).click();
   await expect(page).toHaveURL('/');
   expect((await page.request.get(`/recette/${slug}`)).status()).toBe(404);
   expect((await page.request.get(`/recette/${slug}/photo`)).status()).toBe(404);
-  expect((await page.request.get(nextPhoto!)).status()).toBe(404);
+  expect((await page.request.get(nextPhoto)).status()).toBe(404);
 });
 
 test('un admin gère les catégories depuis le menu mobile', async ({ page }) => {

@@ -8,7 +8,11 @@ const config: NextConfig = {
   distDir: process.env.MYRECIPES_PLAYWRIGHT === '1' ? '.next-playwright' : '.next',
   agentRules: false,
   experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '2mb' } },
-  images: { localPatterns: [{ pathname: '/images/**', search: '' }] },
+  images: {
+    localPatterns: [{ pathname: '/images/**', search: '' }, { pathname: '/photos/*/*', search: '' }],
+    deviceSizes: [384, 480, 640, 750, 960, 1200, 1600],
+    imageSizes: [80, 160, 240, 320],
+  },
   async headers() {
     return [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }];
   },

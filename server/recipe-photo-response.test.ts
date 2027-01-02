@@ -24,16 +24,25 @@ test('serves image bytes without disclosing storage credentials or redirects', a
     },
   });
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
   assert.equal(response.headers.get('Location'), null);
   assert.equal(response.headers.get('Content-Type'), 'image/webp');
   assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), Uint8Array.of(1, 2));
 });
 
+test('only successful versioned responses can be shared', async () => {
+  const response = await recipePhotoResponse({
+    versioned: true, isEnabled: true, findKey,
+    read: async () => ({ bytes: Uint8Array.of(1), contentType: 'image/webp' }),
+  });
+  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=2592000, immutable');
+});
+
 test('storage failures never cache or expose provider errors', async () => {
   for (const [name, status] of [['NoSuchKey', 404], ['Timeout', 503]] as const) {
     const response = await recipePhotoResponse({
-      isEnabled: true, findKey,
+      versioned: true, isEnabled: true, findKey,
       read: async () => { throw Object.assign(new Error('private details'), { name }); },
     });
     assert.equal(response.status, status);

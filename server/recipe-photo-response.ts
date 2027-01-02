@@ -3,13 +3,15 @@ import { usesNeonCatalog } from './catalog-mode.ts';
 import { createRecipePhotoReader } from './recipe-photos.ts';
 
 interface PhotoSource {
+  versioned?: boolean;
   isEnabled: boolean;
   findKey: () => Promise<string | null>;
   read: (key: string) => Promise<{ bytes: Uint8Array; contentType: string }>;
 }
 
-export function servePhoto(findKey: PhotoSource['findKey']) {
+export function servePhoto(findKey: PhotoSource['findKey'], { versioned = false } = {}) {
   return recipePhotoResponse({
+    versioned,
     isEnabled: usesNeonCatalog(),
     findKey,
     read: key => createRecipePhotoReader()(key),
@@ -24,6 +26,7 @@ export async function recipePhotoResponse(source: PhotoSource) {
     const key = await source.findKey();
     if (!key) return missing();
     const { bytes, contentType } = await source.read(key);
+    if (source.versioned) headers['Cache-Control'] = 'public, max-age=2592000, immutable';
     return new Response(new Uint8Array(bytes), {
       headers: { ...headers, 'Content-Type': contentType },
     });
