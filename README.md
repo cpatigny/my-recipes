@@ -122,6 +122,29 @@ Dans les journaux de la fonction Next.js, rechercher `operation` et `reason` à 
 
 Le module de diagnostic ne conserve que des motifs prédéfinis. Une erreur inconnue devient `UNAVAILABLE`. Ne pas ajouter de requête SQL, d’adresse e-mail, de cookie, de clé de fichier ou d’erreur brute aux journaux.
 
+## Inventaire des photos
+
+Depuis la racine du dépôt, utilise les variables de lecture de la sauvegarde dans un terminal privé. La clé doit pouvoir lister le préfixe `recipes/` et lire les métadonnées. Aucune commande ne télécharge les images pour comparer leur contenu.
+
+```sh
+npm run photos:audit
+npm run photos:audit -- "/chemin/rapports-prives"
+```
+
+La première commande affiche les totaux. La seconde ajoute un rapport JSON dans un dossier existant hors du dépôt. Garde ce fichier privé et intact. Il contient les clés manquantes, les objets ignorés et les candidats au nettoyage. Une même taille et un même ETag indiquent un doublon possible. Ce rapprochement ne déclenche aucune suppression.
+
+### Nettoyage manuel facultatif
+
+1. Utilise uniquement ton propre rapport, vieux d’au moins 30 jours. Vérifie la branche, le bucket et les candidats. L’âge porte sur la première observation dans ce rapport. Une réutilisation temporaire entre les deux inventaires ne peut pas être détectée.
+2. Conserve une copie indépendante des objets à retirer. La sauvegarde du carnet exclut les photos orphelines. Suspends les modifications, imports et restaurations pendant le nettoyage. La dernière lecture SQL et la suppression du fichier ne forment pas une transaction commune.
+3. Fournis uniquement dans ce terminal une clé de suppression dédiée avec `NEON_PHOTO_DELETE_KEY_ID` et `NEON_PHOTO_DELETE_SECRET`. Ne configure pas ces variables sur le site. La commande suivante demande réellement la suppression des candidats encore admissibles.
+
+```sh
+npm run photos:cleanup -- "/chemin/rapports-prives/photo-audit-1234567890000.json" --confirm-delete-orphans
+```
+
+Le programme refuse un changement de cible, une base sans photo référencée ou une référence manquante. Il compare le rapport au nouvel inventaire, relit les métadonnées puis vérifie la référence SQL avant chaque demande de suppression avec `IfMatch`. La prise en charge de cette condition par le fournisseur reste à vérifier. [Neon décrit DeleteObject comme une suppression logique sur la branche courante](https://neon.com/docs/storage/s3-compatibility). Relance l’inventaire après toute exécution, y compris si elle s’interrompt après quelques fichiers.
+
 ## Sauvegarder et restaurer le carnet Neon
 
 Avec Node 24, utilise un terminal privé depuis la racine du dépôt. Les commandes lisent les variables du processus uniquement. Garde les identifiants hors de Git et choisis un dossier parent existant, privé et extérieur au dépôt. La sauvegarde contient les recettes en clair. Elle exclut les comptes, les secrets, les paniers locaux et les objets non référencés.
