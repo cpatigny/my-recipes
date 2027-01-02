@@ -1,5 +1,5 @@
-import { formatIngredientParts } from '../catalog/shopping';
-import type { EditorOptions, RecipeDraft } from './recipe-draft';
+import { formatIngredientParts } from '../catalog/shopping.ts';
+import type { EditorOptions, RecipeDraft } from './recipe-draft.ts';
 
 export function editorIngredientText(item: RecipeDraft['ingredients'][number], options: EditorOptions) {
   const ingredient = options.ingredients.find(row => row.id === item.detailsId);
