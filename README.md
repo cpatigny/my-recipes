@@ -36,6 +36,14 @@ Avec la version récente de Node 24 utilisée en CI, `npm run test:coverage` ex�
 
 Panda CSS génère `styled-system` à l’installation. Le thème est défini dans `panda-theme.mjs`.
 
+## Maintenance des dépendances
+
+Chaque lundi, Dependabot recherche les mises à jour npm et GitHub Actions. Les versions mineures et correctives sont regroupées par écosystème, avec un groupe dédié à Prisma. Les PR nécessitent une revue et la CI. Aucune fusion automatique n’est configurée ici.
+
+Vérifie régulièrement `npm outdated` et `npm audit`. Les changements majeurs de Prisma, TypeScript et `@types/node` sont à préparer manuellement. Garde les trois paquets Prisma sur la même version 7, les types Node alignés sur `.nvmrc` et TypeScript dans la plage prise en charge par `typescript-eslint`.
+
+React Aria Components reste en 1.21.1. Avec les versions 1.22.1 et 1.23.0, le parcours Playwright d’ajout de recette ne parvient plus à sélectionner « carotte » au clic. Ces deux versions sont exclues des propositions de mise à jour. Pour la prochaine version, vérifier le clic, le clavier et la sélection sur mobile avant fusion.
+
 ## Données et photos
 
 `npm test` applique le schéma à une instance PostgreSQL locale en mémoire avec PGlite. Les tests des dépôts utilisent Prisma 7 et son adaptateur Neon HTTP. Le transport est simulé en local et accepte uniquement l’URL fictive du jeu de test. Les parcours Playwright utilisent le même format de réponse SQL.
