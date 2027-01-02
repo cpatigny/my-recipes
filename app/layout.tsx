@@ -21,6 +21,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">
       <head>
+        {/* Netlify inserts a newline after charset. Remove only that text node before hydration. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          for (const node of document.head.childNodes) {
+            if (node.nodeType !== 8 || !node.data.startsWith(' This site is hosted on Netlify')) continue;
+            const space = node.previousSibling;
+            if (space?.nodeType === 3 && !space.data.trim()) space.remove();
+            break;
+          }
+        ` }} />
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- The App Router root layout loads this font on every page. */}
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" />

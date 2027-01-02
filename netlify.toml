@@ -7,3 +7,14 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# Old Vite clients request these files before Next.js handles routing.
+[[redirects]]
+  from = "/assets/undraw-empty-CVq4yktc.svg"
+  to = "/undraw-empty.svg"
+  status = 200
+
+[[redirects]]
+  from = "/assets/undraw-lost-online-BnmLrNyV.svg"
+  to = "/undraw-lost-online.svg"
+  status = 200

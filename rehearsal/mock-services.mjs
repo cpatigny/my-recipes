@@ -18,6 +18,13 @@ function db() {
     const connection = new PGlite();
     await applyMigrations(connection);
     await connection.exec(await readFile(new URL('../db/demo.sql', import.meta.url), 'utf8'));
+    if (process.env.MYRECIPES_PLAYWRIGHT === '1') {
+      await connection.exec(`
+        INSERT INTO recipes (id, slug, title, servings, servings_unit, created_at)
+        SELECT 'scroll-' || n, 'scroll-' || n, 'Essai défilement ' || n, '2', 'parts', '2020-01-01'
+        FROM generate_series(1, 41) AS n
+      `);
+    }
     return connection;
   })();
   return database;
