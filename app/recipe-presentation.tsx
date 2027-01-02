@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { RecipePicture } from './ui/recipe-picture';
 import { css, cx } from '../styled-system/css';
 
 export interface RecipePhoto {
@@ -21,7 +21,8 @@ export function catalogPhoto(id: string, version: string): RecipePhoto {
 
 export function RecipeImage({ photo }: { photo: RecipePhoto }) {
   return (
-    <div className={cx('recipe-photo-frame', css({ pos: 'relative', w: '100%', aspectRatio: '1 / 1' }))}><Image
+    <div className={cx('recipe-photo-frame', css({ pos: 'relative', w: '100%', aspectRatio: '1 / 1' }))}><RecipePicture
+      placeholderClass={css({ pos: 'absolute', inset: '0', rounded: '2xl', bg: '#f5f5f5' })}
       src={photo.src}
       alt={photo.alt}
       fill

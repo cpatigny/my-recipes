@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { RecipePicture } from './ui/recipe-picture';
 import Link from 'next/link';
 import { css, cx } from '../styled-system/css';
 import { grid } from '../styled-system/patterns';
@@ -49,16 +49,12 @@ export function CatalogCard({ recipe, compact, inList, category, toggle }: {
             '.group:hover &': { transform: 'scale(1.1)' },
           },
         }))}>
-          {photo && <Image src={photo.src} alt="" fill sizes={compact
+          <RecipePicture src={photo?.src} alt="" fill sizes={compact
             ? 'auto, (max-width: 420px) 50vw, 220px'
             : 'auto, (max-width: 640px) 100vw, (max-width: 960px) 50vw, 380px'}
-            className={css({ objectFit: 'cover' })} />}
+            placeholderClass={css({ pos: 'absolute', inset: '0' })}
+            className={css({ objectFit: 'cover' })} />
         </div>
-        {!photo && (
-          <span aria-hidden="true" className={cx('material-icons-round', css({
-            color: '#dfdfdf', pos: 'absolute', top: '50%', left: '50%', translate: '-50% -50%', fontSize: '1.5rem!',
-          }))}>image</span>
-        )}
         <span className={css({
           p: '0 1rem', m: '1rem auto', textAlign: 'center', pos: 'relative', zIndex: '1',
           color: 'white', fontWeight: '600', fontSize: { base: '1.5rem', xsm: '1.95rem' }, overflowWrap: 'anywhere',
