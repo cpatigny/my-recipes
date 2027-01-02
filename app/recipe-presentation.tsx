@@ -4,7 +4,6 @@ import { css, cx } from '../styled-system/css';
 export interface RecipePhoto {
   src: string;
   alt: string;
-  private?: boolean;
 }
 
 export function recipeHref(slug: string) {
@@ -17,7 +16,7 @@ export function formatCookTime(minutes: number) {
 }
 
 export function catalogPhoto(id: string, version: string): RecipePhoto {
-  return { src: `/photos/${encodeURIComponent(id)}/${version}`, alt: '', private: true };
+  return { src: `/photos/${encodeURIComponent(id)}/${version}`, alt: '' };
 }
 
 export function RecipeImage({ photo }: { photo: RecipePhoto }) {
@@ -29,7 +28,6 @@ export function RecipeImage({ photo }: { photo: RecipePhoto }) {
       loading="eager"
       sizes="(max-width: 960px) 100vw, 920px"
       className={css({ rounded: '2xl', objectFit: 'cover', objectPosition: 'center' })}
-      unoptimized={photo.private === true}
     /></div>
   );
 }

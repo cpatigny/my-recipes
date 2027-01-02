@@ -6,5 +6,5 @@ export async function GET(request: Request, { params }: RouteContext<'/photos/[i
   if (!/^[a-zA-Z0-9_-]{1,200}$/.test(id) || !/^[a-f0-9]{32}$/.test(version) || new URL(request.url).search) {
     return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
   }
-  return servePhoto(() => createNeonRecipeRepository().findVersionedPhoto(id, version));
+  return servePhoto(() => createNeonRecipeRepository().findVersionedPhoto(id, version), { versioned: true });
 }
