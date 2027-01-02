@@ -342,11 +342,6 @@ test('les recettes et les courses sont publiques et l’édition reste réservé
   await expect(page).toHaveURL('/recette/carottes-roties-au-tahini');
   await expect(page.getByRole('link', { name: 'Modifier la recette' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Supprimer la recette' })).toHaveCount(0);
-  const legacy = await page.request.get('/recette/carottes-roties-au-tahini/photo');
-  expect(legacy.status()).toBe(200);
-  expect(new URL(legacy.url()).pathname).toBe('/photos/by-slug/carottes-roties-au-tahini/original');
-  expect(legacy.headers()['cache-control']).toContain('no-store');
-  expect((await page.request.get(legacy.url() + '?extra=1')).status()).toBe(404);
   await page.goto('/courses');
   await expect(page.getByRole('link', { name: 'Carottes rôties au tahini' })).toBeVisible();
   await page.getByRole('tab', { name: 'Ingrédients', exact: true }).click();
@@ -357,5 +352,21 @@ test('les recettes et les courses sont publiques et l’édition reste réservé
   for (const route of ['/admin', '/ajouter', '/modifier/carottes-roties-au-tahini', '/compte']) {
     await page.goto(route);
     await expect(page).toHaveURL('/connexion');
+  }
+});
+
+test('les anciennes URL photo acceptent uniquement une révision numérique facultative', async ({ request }) => {
+  const path = '/recette/carottes-roties-au-tahini/photo';
+  for (const suffix of ['?v=0', '?v=42', '']) {
+    const response = await request.get(path + suffix);
+    expect(response.status()).toBe(200);
+    expect(new URL(response.url()).pathname).toBe('/photos/by-slug/carottes-roties-au-tahini/original');
+    expect(response.headers()['cache-control']).toContain('no-store');
+    expect(response.headers()['content-type']).toBe('image/webp');
+  }
+  for (const suffix of ['?extra=1', '?v=1&extra=2', '?v=1&v=2', '?v=', '?v=-1', '?v=abc']) {
+    const response = await request.get(path + suffix);
+    expect(response.status()).toBe(404);
+    expect(response.headers()['cache-control']).toContain('no-store');
   }
 });
